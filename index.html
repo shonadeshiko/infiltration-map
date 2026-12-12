@@ -16,15 +16,22 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-h1{font-size:clamp(28px,4.2vw,46px);line-height:1.12;margin:0 0 14px;font-weight:900;text-wrap:balance}
+/* 全セクションで同じ幅・同じ左右の余白にして、ヘッダと地図の左端をそろえる */
+:root{--page:1400px;--gut:clamp(12px,2.5vw,40px)}
+.band{padding:clamp(20px,3.5vw,48px) var(--gut)}
+.wrap{max-width:var(--page);margin:0 auto}
+/* 日本語の見出しが単語の途中で折れないよう、<wbr> の位置だけで改行する */
+h1,.lede{word-break:keep-all;overflow-wrap:anywhere}
+h1{font-size:clamp(24px,3vw,42px);line-height:1.2;margin:0 0 14px;font-weight:900;text-wrap:balance}
+@media(max-width:700px){.seg{width:100%}.seg button{flex:1 1 auto}}
 h2{font-size:24px;line-height:1.2;margin:0 0 12px;font-weight:700}
-.lede{font-size:17px;max-width:68ch;margin:0;color:var(--ink)}
-.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:20px}
-.figs div{display:flex;flex-direction:column}.figs b{font-size:30px;line-height:1.1;font-weight:900;color:var(--acc);white-space:nowrap}.figs span{font-size:13px;color:var(--mute)}
-.mapband{padding:0 max(2vw,8px)}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1400px;margin:0 auto 8px}
+.lede{font-size:clamp(15px,1.25vw,17px);max-width:46em;margin:0;color:var(--ink);word-break:auto-phrase}
+.head{display:grid;grid-template-columns:minmax(0,1fr);gap:20px 48px;align-items:center}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 28px}
+.figs div{display:flex;flex-direction:column;gap:2px}.figs b{font-size:clamp(24px,2.2vw,30px);line-height:1.1;font-weight:900;color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums}.figs span{font-size:13px;line-height:1.45;color:var(--mute)}
+@media(min-width:1100px){.head{grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr)}.figs{grid-template-columns:minmax(0,1fr);border-left:1px solid var(--line);padding-left:28px}}
+.mapband{padding:0 var(--gut)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:var(--page);margin:0 auto 8px}
 .seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:0;background:var(--panel);color:var(--ink);cursor:pointer}
 .seg button+button{border-left:1px solid var(--line)}
@@ -64,9 +71,10 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header class="band"><div class="wrap">
-<h1 id="title">水のしみこみやすさは、無償データだけで全国250mまで作れる</h1>
+<header class="band"><div class="wrap head"><div>
+<h1 id="title">水のしみこみやすさは、<wbr>無償データだけで<wbr>全国250mまで<wbr>作れる</h1>
 <p class="lede" id="lede">土壌・表層地質・地表面・傾斜の4つの層に点数を付けて重ねた試作です。点数と重みは暫定で、全国の湧水との照らし合わせでは指数全体ではっきり当たるという結果は出ていません(地質の層だけ弱く合う)。地図は拡大・縮小でき、層を切り替えると何が効いているかが見えます。</p>
+</div>
 <div class="figs" id="figs"></div>
 </div></header>
 
