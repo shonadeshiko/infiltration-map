@@ -39,6 +39,9 @@ label.chk input[type=checkbox]{width:20px;height:20px}
 .attr{position:absolute;right:8px;bottom:6px;font-size:11px;background:color-mix(in srgb,var(--bg) 80%,transparent);padding:1px 6px;border-radius:4px}.attr a{color:var(--ink)}
 select{font:inherit;font-size:16px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 6px}
 input[type=range]{width:120px;flex:none;accent-color:#01665e}
+.pop{position:absolute;z-index:2;width:250px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px 8px;font-size:13px;line-height:1.45;box-shadow:0 4px 16px rgb(0 0 0/.18);cursor:auto}
+.pop b.big{font-size:26px;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums}
+.pop table{font-size:13px;margin:4px 0}.pop td{padding:3px 4px}.pop .x{position:absolute;right:4px;top:2px;border:0;background:none;color:var(--mute);font-size:20px;min-height:32px;width:32px;cursor:pointer}
 .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .zoom .btn{width:44px;padding:0;font-size:22px;background:color-mix(in srgb,var(--bg) 90%,transparent)}
 .legend{max-width:1400px;margin:10px auto 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;color:var(--mute)}
@@ -78,7 +81,7 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 </div>
 <div class="fig" id="fig"><canvas id="cv"></canvas>
 <div class="zoom"><button class="btn" id="zin" aria-label="拡大">+</button><button class="btn" id="zout" aria-label="縮小">−</button></div>
-<div class="attr">背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院 淡色地図</a></div><div class="hud" id="hud">ドラッグで移動、ホイール・ピンチで拡大</div></div>
+<div class="attr">背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院 淡色地図</a></div><div class="hud" id="hud">ドラッグで移動、ホイール・ピンチで拡大、クリックでその地点の数値</div><div class="pop" id="pop" hidden></div></div>
 <div class="legend"><span id="lgL">しみこみにくい</span><div class="ramp" id="ramp"></div><span id="lgR">しみこみやすい</span></div>
 <p class="note" id="lnote"></p>
 <p class="note" id="sprl" hidden></p>
@@ -157,7 +160,34 @@ function draw(){
  if(showSpr&&SP){const rr=(s>1?4.5:s>0.3?3.5:2.2)*dpr;ctx.lineWidth=(s>0.3?1.5:1)*dpr;
   for(const q of SP.p){const[px,py]=toPx(q[0],q[1]),X=x0+px*sx,Y=y0+py*sy;if(X<-9||Y<-9||X>W+9||Y>H+9)continue;
    const c=SC[q[2]];ctx.beginPath();ctx.arc(X,Y,rr,0,7);if(c[1]){ctx.fillStyle=c[0];ctx.fill();ctx.strokeStyle="#fff"}else{ctx.fillStyle="rgba(255,255,255,.6)";ctx.fill();ctx.strokeStyle=c[0]}ctx.stroke()}}
+ // クリックした地点: セルの枠(250m)と、数値の吹き出しの位置
+ if(sel){const X=x0+Math.floor(sel.px)*sx,Y=y0+Math.floor(sel.py)*sy,m=Math.max(6*dpr,sx);
+  ctx.lineWidth=2*dpr;ctx.strokeStyle="#d8b365";ctx.strokeRect(X-(m-sx)/2,Y-(m*sy/sx-sy)/2,m,m*sy/sx);
+  const fw=fig.clientWidth,fh=fig.clientHeight,ex=(X+sx/2)/dpr,ey=(Y+sy/2)/dpr,pw=pop.offsetWidth||250,ph=pop.offsetHeight||200;
+  pop.style.left=Math.max(6,Math.min(fw-pw-6,ex+14))+"px";pop.style.top=Math.max(6,Math.min(fh-ph-6,ey-ph/2))+"px"}
 }
+// 数値タイル(val/): a=指数・土壌・地質、b=地表面・傾斜・市街地率。0〜100 の値をそのまま RGB に入れた PNG、255=データなし
+const pop=document.getElementById("pop");let V=null,sel=null;const vt={};
+fetch("val/val.json").then(r=>r.json()).then(j=>V=j).catch(()=>{});
+function vtile(k,r,c){const key=k+r+"_"+c;if(!vt[key])vt[key]=img(`val/${k}_${r}_${c}.png`).then(i=>{if(!i)return null;const t=document.createElement("canvas");t.width=i.width;t.height=i.height;const x=t.getContext("2d",{willReadFrequently:true});x.drawImage(i,0,0);return x});return vt[key]}
+async function valueAt(px,py){const c=Math.floor(px),r=Math.floor(py);if(!V||c<0||r<0||c>=M.w||r>=M.h)return null;
+ const tr=Math.floor(r/V.ts),tc=Math.floor(c/V.ts);if(!V.have.includes(tr+"_"+tc))return null;
+ const[a,b]=await Promise.all([vtile("a",tr,tc),vtile("b",tr,tc)]);if(!a||!b)return null;
+ const p=a.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data,q=b.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data;
+ const f=v=>v===V.nodata?null:v;return{index:f(p[0]),soil:f(p[1]),geo:f(p[2]),cover:f(q[0]),slope:f(q[1]),urban:f(q[2])}}
+const WT={soil:0.25,geo:0.25,cover:0.30,slope:0.20},NM={soil:"土壌",geo:"地質",cover:"地表面",slope:"傾斜"};
+async function showValue(px,py){sel={px,py};const[lon,lat]=lonlat(Math.floor(px)+0.5,Math.floor(py)+0.5);
+ pop.hidden=false;pop.innerHTML=`<button class="x" aria-label="閉じる">×</button><div class="small">北緯 ${lat.toFixed(4)}° 東経 ${lon.toFixed(4)}°</div>読み込み中…`;draw();
+ const v=await valueAt(px,py);if(!sel||sel.px!==px||sel.py!==py)return;
+ let h=`<button class="x" aria-label="閉じる">×</button><div class="small">北緯 ${lat.toFixed(4)}° 東経 ${lon.toFixed(4)}°(セル中心、約250m)</div>`;
+ if(!v)h+="<p style=\"margin:6px 0\">海、または陸の画素が半分未満のセル(データなし)</p>";
+ else{const ks=Object.keys(WT).filter(k=>v[k]!==null),ws=ks.reduce((s,k)=>s+WT[k],0);
+  h+=v.index===null?"<p style=\"margin:6px 0\">指数: 計算できず(土壌・地質の両方が無い)</p>":`<div>しみこみやすさ指数 <b class="big">${v.index}</b> / 100</div>`;
+  h+=`<table><thead><tr><th>層</th><th>点数</th><th>重み</th></tr></thead><tbody>`+Object.keys(WT).map(k=>`<tr><td>${NM[k]}</td><td class="n">${v[k]===null?"なし":v[k]}</td><td class="n">${v[k]===null||v.index===null?"—":(WT[k]/ws).toFixed(2)}</td></tr>`).join("")+`</tbody></table>`;
+  h+=`<div class="small">市街地の割合 ${v.urban===null?"—":v.urban+"%"}(JAXA 2024)${ks.length<4&&v.index!==null?`。${4-ks.length}層が無いので残り${ks.length}層の重みで按分`:""}</div>`}
+ pop.innerHTML=h;draw()}
+pop.addEventListener("pointerdown",e=>e.stopPropagation());
+pop.addEventListener("click",e=>{if(e.target.closest(".x")){sel=null;pop.hidden=true;draw()}});
 const SC=[["#2f6fd0",1],["#c2185b",1],["#d95f02",1],["#d95f02",0]];
 let SP=null,showSpr=false;
 function setLayer(n){layer=n;for(const b of document.querySelectorAll("#layers button"))b.setAttribute("aria-pressed",b.dataset.k===n);
@@ -173,13 +203,15 @@ function hover(e){if(!M)return;const r=cv.getBoundingClientRect(),mx=e.clientX-r
   if(p[3]>0){const hex="#"+[p[0],p[1],p[2]].map(q=>q.toString(16).padStart(2,"0")).join("");const k=M.palette.indexOf(hex);if(k>=0)v=`${k*10}〜${k*10+10}`}else v="データなし"}
  let sp="";if(showSpr&&SP){let bd=64,bq=null;for(const q of SP.p){const[qx,qy]=toPx(q[0],q[1]),d=((qx-px)*s*AR)**2+((qy-py)*s)**2;if(d<bd){bd=d;bq=q}}
   if(bq)sp=`  湧水: ${bq[3]||"(名前なし)"}(${SP.src[bq[2]]})`}
- hud.textContent=`北緯 ${lat.toFixed(3)}° 東経 ${lon.toFixed(3)}°  ${LAYERS.find(l=>l[0]===layer)[1]}: ${v}(約1kmで表示値を読む)${sp}`}
-let drag=null,pts=new Map(),pinch=null;
-fig.addEventListener("pointerdown",e=>{fig.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)drag=[e.clientX,e.clientY,cx,cy];else if(pts.size===2){const[a,b]=[...pts.values()];pinch=[Math.hypot(a[0]-b[0],a[1]-b[1]),s];drag=null}fig.style.cursor="grabbing"});
+ hud.textContent=`北緯 ${lat.toFixed(3)}° 東経 ${lon.toFixed(3)}°  ${LAYERS.find(l=>l[0]===layer)[1]}: ${v}(約1kmの色から読んだ目安。クリックで正確な値)${sp}`}
+let drag=null,pts=new Map(),pinch=null,tap=null;
+fig.addEventListener("pointerdown",e=>{if(e.target.closest(".zoom,.pop"))return;fig.setPointerCapture(e.pointerId);tap=pts.size===0?[e.clientX,e.clientY]:null;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)drag=[e.clientX,e.clientY,cx,cy];else if(pts.size===2){const[a,b]=[...pts.values()];pinch=[Math.hypot(a[0]-b[0],a[1]-b[1]),s];drag=null}fig.style.cursor="grabbing"});
 fig.addEventListener("pointermove",e=>{hover(e);if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
  if(pinch&&pts.size===2){const[a,b]=[...pts.values()];s=Math.max(0.03,Math.min(12,pinch[1]*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch[0]));draw()}
  else if(drag){cx=drag[2]-(e.clientX-drag[0])/(s*AR);cy=drag[3]-(e.clientY-drag[1])/s;draw()}});
-const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pts.size===0)drag=null;fig.style.cursor="grab"};
+const up=e=>{if(tap&&e.type==="pointerup"&&pts.size===1&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<6&&M){
+  const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;showValue(cx+(mx-r.width/2)/(s*AR),cy+(my-r.height/2)/s)}
+ if(pts.size>1)tap=null;pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pts.size===0)drag=null;fig.style.cursor="grab"};
 fig.addEventListener("pointerup",up);fig.addEventListener("pointercancel",up);
 function zoomAt(f,mx,my){const r=cv.getBoundingClientRect();if(mx===undefined){mx=r.width/2;my=r.height/2}
  const px=cx+(mx-r.width/2)/(s*AR),py=cy+(my-r.height/2)/s;const ns=Math.max(0.03,Math.min(12,s*f));
