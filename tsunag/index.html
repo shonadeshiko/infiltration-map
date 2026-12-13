@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雨水の浸透能力 全国マップ</title>
+<meta name="claude:search" content="日本全国の土地被覆に、緑地認定制度 TSUNAG の土地利用別の雨水の浸透能力を当てはめた Web 地図。2011年・2022年・2024年を切り替え、拡大縮小し、地点をクリックすると約250mのセルの値が出る。下に都道府県別の合計の帯グラフと、計算の前提・限界の説明がある。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1519);--panel:light-dark(#eff3f3,#14232a);--ink:light-dark(#13201f,#e4eeee);--mute:light-dark(#53625f,#9db0b0);--line:light-dark(#d3dcdc,#28393f);--acc:light-dark(#1d566c,#7fc4cf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4.2vw,46px);line-height:1.12;margin:0 0 14px;font-weight:900;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 12px;font-weight:700}
+.lede{font-size:17px;max-width:70ch;margin:0}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:20px}
+.figs div{display:flex;flex-direction:column}.figs b{font-size:30px;line-height:1.1;font-weight:900;color:var(--acc);white-space:nowrap}.figs span{font-size:13px;color:var(--mute)}
+.mapband{padding:0 max(2vw,8px)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1400px;margin:0 auto 8px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:0;background:var(--panel);color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:light-dark(#fff,#0c1519);font-weight:700}
+.btn{border:1px solid var(--line);border-radius:10px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #d8b365;outline-offset:2px}
+label.chk{display:flex;gap:6px;align-items:center;font-size:15px;min-height:44px;padding:0 6px}
+label.chk input[type=checkbox]{width:20px;height:20px}
+.fig{position:relative;height:min(78vh,880px);min-height:420px;max-width:1400px;margin:0 auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:light-dark(#e9eef0,#0a1214);touch-action:none;cursor:grab}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;pointer-events:none;max-width:calc(100% - 20px)}
+.attr{position:absolute;right:8px;bottom:6px;font-size:11px;background:color-mix(in srgb,var(--bg) 80%,transparent);padding:1px 6px;border-radius:4px}.attr a{color:var(--ink)}
+select{font:inherit;font-size:16px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 6px}
+input[type=range]{width:120px;flex:none;accent-color:#1d566c}
+.pop{position:absolute;z-index:2;width:260px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px 8px;font-size:13px;line-height:1.45;box-shadow:0 4px 16px rgb(0 0 0/.18);cursor:auto}
+.pop table{font-size:13px;margin:4px 0}.pop td{padding:3px 4px}.pop .x{position:absolute;right:4px;top:2px;border:0;background:none;color:var(--mute);font-size:20px;min-height:32px;width:32px;cursor:pointer}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zoom .btn{width:44px;padding:0;font-size:22px;background:color-mix(in srgb,var(--bg) 90%,transparent)}
+.legend{max-width:1400px;margin:10px auto 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;color:var(--mute)}
+.ramp{display:grid;grid-template-columns:repeat(10,1fr);height:16px;border-radius:4px;overflow:hidden}
+.ticks{max-width:1400px;margin:2px auto 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;font-size:12px;color:var(--mute)}
+.ticks div{display:grid;grid-template-columns:repeat(10,1fr);text-align:center}
+.note{max-width:1400px;margin:6px auto 0;font-size:13px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.rows{display:grid;gap:3px;font-size:13px}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.2em;gap:8px;align-items:center}
+.row i{display:block;height:12px;border-radius:2px;background:var(--acc)}
+.row em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.panel{background:var(--panel);border-radius:12px;padding:18px 20px}
+ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
+.small{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.fig{height:70vh}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1 id="title">日本の雨水の浸透能力は、ほぼ森林が担っている</h1>
+<p class="lede">国土交通省の緑地認定制度 TSUNAG が定める「土地利用別の浸透能力」（強い雨のとき1時間に浸み込ませられる量の目安、m³/m²）を、JAXA の約10mの土地被覆図に当てはめました。地図は約250mの平均で、1画素を10m×10m＝100m²とみなした値です。年間の地下水涵養量ではありません。</p>
+<div class="figs" id="figs"></div>
+</div></header>
+
+<section class="mapband" aria-label="地図">
+<div class="bar">
+<div class="seg" id="layers" role="group" aria-label="年"></div>
+<div class="seg" id="regions" role="group" aria-label="地域へ移動"></div>
+<label class="chk"><input type="checkbox" id="edge" checked> 県境</label>
+<label class="chk">重ね方 <select id="blend"><option value="multiply">乗算</option><option value="normal">透過のみ</option></select></label>
+<label class="chk">濃さ <input type="range" id="alpha" min="0.2" max="1" step="0.05" value="0.8" aria-label="上の層の濃さ"></label>
+</div>
+<div class="fig" id="fig"><canvas id="cv"></canvas>
+<div class="zoom"><button class="btn" id="zin" aria-label="拡大">+</button><button class="btn" id="zout" aria-label="縮小">−</button></div>
+<div class="attr">背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院 淡色地図</a></div><div class="hud" id="hud">ドラッグで移動、ホイール・ピンチで拡大、クリックでその地点の3年分の値</div><div class="pop" id="pop" hidden></div></div>
+<div class="legend"><span>浸み込みにくい</span><div class="ramp" id="ramp"></div><span>浸み込みやすい</span></div>
+<div class="ticks"><span style="visibility:hidden">浸み込みにくい</span><div id="ticks"></div><span style="visibility:hidden">浸み込みやすい</span></div>
+<p class="note">約250mのセルの平均 m³/画素（100m²あたり）。市街地 0、草地 2、森林・竹林 10、畑地 13。水域・ソーラー・岩礁干潟は値を置かず、それが半分以上のセルは表示しない。東経146度より東は地図の範囲外（集計には入っている）。</p>
+</section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>都道府県で見ると</h2>
+<div class="seg" id="pmode" role="group" aria-label="都道府県の指標" style="margin-bottom:12px"><button data-k="tot" aria-pressed="true">合計（億m³）</button><button data-k="mean" aria-pressed="false">面積あたり（m³/m²）</button></div>
+<p class="small" id="pnote"></p>
+<div class="rows" id="pref"></div>
+</div>
+<div>
+<h2>土地利用ごとの値</h2>
+<p class="small">TSUNAG 評価基準の見直し（国土交通省、2026年2月、令和9年度から適用）の表と、JAXA の分類との対応。</p>
+<table class="stack"><thead><tr><th>JAXA の分類</th><th>当てはめた TSUNAG の土地利用</th><th>m³/m²</th><th>100m²あたり</th></tr></thead><tbody id="ptab"></tbody></table>
+<p class="small">森林・竹林は「階層構造があり踏み固められていない樹林地」の 0.10 を使った（踏み固められた林なら植栽地 0.05、合計はおよそ半分になる）。水田・湿地は TSUNAG の表に無く、農研機構の減水深（17.5 mm/日）を時間あたりに換算した暫定値。</p>
+<h2 style="margin-top:28px">全国の合計（1画素＝100m²換算）</h2>
+<div class="scroll"><table id="ntab"><thead><tr><th>年</th><th>上限（森林0.10）</th><th>下限（森林0.05）</th><th>実面積で数えると</th></tr></thead><tbody></tbody></table></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap panel">
+<h2>この地図で言えること・言えないこと</h2>
+<ul>
+<li>表しているのは<b>浸透能力</b>（強い雨のときに1時間で浸み込ませられる量の目安）で、年間に地下水まで届く量ではない。雨の量・蒸発散・土壌・地質・傾斜は入っていない。</li>
+<li>値の元は東京都の雨水貯留・浸透施設の技術指針（都市の敷地を想定）。山地の森林や農地に全国一律で当てはめるのは、制度の想定より広い使い方。</li>
+<li><b>2011年は土地被覆図の版が違う</b>（v16.09。2022・2024年は別の系列）。2011年は畑地・水田が多く出るなど分け方が違うので、2011年との差を実際の変化として読まない。比べるなら 2022年と2024年。</li>
+<li>市街地は建物・舗装として 0 にしたので、庭や植え込みの分は入っていない（少なめに出る）。</li>
+<li>JAXA の画素は 1/12000 度で、実際は 1画素 約60〜80m²。地図と表は依頼に合わせて 100m² とみなした値で、実面積で数えると約0.7倍になる。</li>
+</ul>
+<p class="small">出典: 国土交通省「優良緑地確保計画認定制度（TSUNAG）の評価基準等の見直しについて」（2026年2月）、福本・進藤「低平地水田における減水深の空間的ばらつき」（農研機構研究報告 農村工学研究部門 第3号、2019）、JAXA「高解像度土地利用土地被覆図」（2011=v16.09、2022・2024）、国土数値情報 行政区域（N03、2025年）を加工。背景は国土地理院 淡色地図。格子は 4分の1地域メッシュ（約250m、EPSG:4612 相当）。2026-12-13 作成。</p>
+</div></section>
+
+<script>
+{
+const LAYERS=[["y2011","2011年"],["y2022","2022年"],["y2024","2024年"]];
+const REG=[["全国",[136.5,35.5],0],["首都圏",[139.6,35.7],10],["大阪",[135.5,34.7],12],["北海道",[142.8,43.3],2.2],["沖縄",[127.8,26.4],10]];
+const cv=document.getElementById("cv"),fig=document.getElementById("fig"),hud=document.getElementById("hud"),ctx=cv.getContext("2d");
+let D=null,M=null,layer="y2024",ov={},tiles={},cx=0,cy=0,s=0.1,showEdge=true,B=null,alpha=0.8,blend="multiply",pmode="tot";
+const AR=Math.cos(36*Math.PI/180)*0.003125/(7.5/3600);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function img(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+function loadOv(n){if(!ov[n])ov[n]=img(n+"/ov.png");return ov[n]}
+function tile(n,r,c,ext="png"){const k=n+r+"_"+c;if(!tiles[k]){tiles[k]={p:img(`${n}/t_${r}_${c}.${ext}`).then(i=>{tiles[k].i=i;draw()})}}return tiles[k].i}
+function fit(){cv.width=fig.clientWidth*devicePixelRatio;cv.height=fig.clientHeight*devicePixelRatio}
+const pop=document.getElementById("pop");let V=null,sel=null;const vt={};
+function draw(){
+ if(!M)return;const W=cv.width,H=cv.height,dpr=devicePixelRatio;
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);
+ const sy=s*dpr,sx=s*AR*dpr,x0=W/2-cx*sx,y0=H/2-cy*sy;
+ if(B){ctx.imageSmoothingEnabled=true;ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+  if(ov.bm_i)ctx.drawImage(ov.bm_i,x0,y0,M.w*sx,M.h*sy);
+  if(s>0.5){const bx=sx/2,by=sy/2;for(let r=0;r<B.tiles;r++)for(let c=0;c<B.tiles;c++){
+   const tx=x0+c*B.tw*bx,ty=y0+r*B.th*by;if(tx>W||ty>H||tx+B.tw*bx<0||ty+B.th*by<0)continue;
+   const t=tile("../bm",r,c,"jpg");if(t)ctx.drawImage(t,tx,ty,t.width*bx,t.height*by)}}}
+ ctx.imageSmoothingEnabled=false;
+ for(const n of [layer].concat(showEdge?["pref_edge"]:[])){
+  const edge=n==="pref_edge";
+  ctx.globalCompositeOperation=edge||blend==="normal"?"source-over":"multiply";ctx.globalAlpha=edge?0.6:alpha;
+  const o=ov[n+"_i"];if(o&&(!edge||s<=0.35))ctx.drawImage(o,x0,y0,M.w*sx,M.h*sy);
+  if(s>0.35){for(let r=0;r<M.tiles;r++)for(let c=0;c<M.tiles;c++){
+   const tx=x0+c*M.tw*sx,ty=y0+r*M.th*sy,tw=M.tw*sx,th=M.th*sy;
+   if(tx>W||ty>H||tx+tw<0||ty+th<0)continue;const t=tile(n,r,c);if(t)ctx.drawImage(t,tx,ty,t.width*sx,t.height*sy)}}
+ }
+ ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+ if(sel){const X=x0+Math.floor(sel.px)*sx,Y=y0+Math.floor(sel.py)*sy,m=Math.max(6*dpr,sx);
+  ctx.lineWidth=2*dpr;ctx.strokeStyle="#d8b365";ctx.strokeRect(X-(m-sx)/2,Y-(m*sy/sx-sy)/2,m,m*sy/sx);
+  const fw=fig.clientWidth,fh=fig.clientHeight,ex=(X+sx/2)/dpr,ey=(Y+sy/2)/dpr,pw=pop.offsetWidth||260,ph=pop.offsetHeight||180;
+  pop.style.left=Math.max(6,Math.min(fw-pw-6,ex+14))+"px";pop.style.top=Math.max(6,Math.min(fh-ph-6,ey-ph/2))+"px"}
+}
+fetch("val/val.json").then(r=>r.json()).then(j=>V=j).catch(()=>{});
+function vtile(r,c){const key=r+"_"+c;if(!vt[key])vt[key]=img(`val/${r}_${c}.png`).then(i=>{if(!i)return null;const t=document.createElement("canvas");t.width=i.width;t.height=i.height;const x=t.getContext("2d",{willReadFrequently:true});x.drawImage(i,0,0);return x});return vt[key]}
+async function valueAt(px,py){const c=Math.floor(px),r=Math.floor(py);if(!V||c<0||r<0||c>=M.w||r>=M.h)return null;
+ const tr=Math.floor(r/V.ts),tc=Math.floor(c/V.ts);if(!V.have.includes(tr+"_"+tc))return null;
+ const a=await vtile(tr,tc);if(!a)return null;const p=a.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data;
+ const f=v=>v===V.nodata?null:v/10;return[f(p[0]),f(p[1]),f(p[2])]}
+async function showValue(px,py){sel={px,py};const[lon,lat]=lonlat(Math.floor(px)+0.5,Math.floor(py)+0.5);
+ pop.hidden=false;pop.innerHTML=`<button class="x" aria-label="閉じる">×</button><div class="small">北緯 ${lat.toFixed(4)}° 東経 ${lon.toFixed(4)}°</div>読み込み中…`;draw();
+ const v=await valueAt(px,py);if(!sel||sel.px!==px||sel.py!==py)return;
+ let h=`<button class="x" aria-label="閉じる">×</button><div class="small">北緯 ${lat.toFixed(4)}° 東経 ${lon.toFixed(4)}°（約250mのセル）</div>`;
+ if(!v||v.every(x=>x===null))h+=`<p style="margin:6px 0">海・湖などが主のセル（値なし）</p>`;
+ else{h+=`<table><thead><tr><th>年</th><th>m³/100m²</th><th>セル全体（約940画素）</th></tr></thead><tbody>`+["2011","2022","2024"].map((y,i)=>`<tr><td>${y}${y==="2011"?"*":""}</td><td class="n">${v[i]===null?"—":v[i].toFixed(1)}</td><td class="n">${v[i]===null?"—":"約"+(Math.round(v[i]*M.cellpix/10)*10).toLocaleString()+" m³"}</td></tr>`).join("")+`</tbody></table><div class="small">セル全体は、値のある画素が全部そうだった場合の目安（100m²換算）。</div>`;
+  if(v[1]!==null&&v[2]!==null){const d=v[2]-v[1];h+=`<div class="small">2022→2024: ${d>=0?"+":""}${d.toFixed(1)} m³/100m²。*2011年は分類の版が違う</div>`}}
+ pop.innerHTML=h;draw()}
+pop.addEventListener("pointerdown",e=>e.stopPropagation());
+pop.addEventListener("click",e=>{if(e.target.closest(".x")){sel=null;pop.hidden=true;draw()}});
+function setLayer(n){layer=n;for(const b of document.querySelectorAll("#layers button"))b.setAttribute("aria-pressed",b.dataset.k===n);
+ loadOv(n).then(i=>{ov[n+"_i"]=i;draw()})}
+function lonlat(px,py){const b=M.bounds;return[b[0]+px*0.003125,b[3]-py*7.5/3600]}
+function toPx(lon,lat){const b=M.bounds;return[(lon-b[0])/0.003125,(b[3]-lat)/(7.5/3600)]}
+function goto(lon,lat,z){[cx,cy]=toPx(lon,lat);if(z)s=z/10;else s=Math.min(fig.clientHeight/M.h,fig.clientWidth/(M.w*AR))*1.02;draw()}
+function hover(e){if(!M)return;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+ const px=cx+(mx-r.width/2)/(s*AR),py=cy+(my-r.height/2)/s;const[lon,lat]=lonlat(px,py);
+ hud.textContent=`北緯 ${lat.toFixed(3)}° 東経 ${lon.toFixed(3)}°  ${LAYERS.find(l=>l[0]===layer)[1]}（クリックで3年分の値）`}
+let drag=null,pts=new Map(),pinch=null,tap=null;
+fig.addEventListener("pointerdown",e=>{if(e.target.closest(".zoom,.pop"))return;fig.setPointerCapture(e.pointerId);tap=pts.size===0?[e.clientX,e.clientY]:null;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)drag=[e.clientX,e.clientY,cx,cy];else if(pts.size===2){const[a,b]=[...pts.values()];pinch=[Math.hypot(a[0]-b[0],a[1]-b[1]),s];drag=null}fig.style.cursor="grabbing"});
+fig.addEventListener("pointermove",e=>{hover(e);if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pinch&&pts.size===2){const[a,b]=[...pts.values()];s=Math.max(0.03,Math.min(12,pinch[1]*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch[0]));draw()}
+ else if(drag){cx=drag[2]-(e.clientX-drag[0])/(s*AR);cy=drag[3]-(e.clientY-drag[1])/s;draw()}});
+const up=e=>{if(tap&&e.type==="pointerup"&&pts.size===1&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<6&&M){
+  const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;showValue(cx+(mx-r.width/2)/(s*AR),cy+(my-r.height/2)/s)}
+ if(pts.size>1)tap=null;pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pts.size===0)drag=null;fig.style.cursor="grab"};
+fig.addEventListener("pointerup",up);fig.addEventListener("pointercancel",up);
+function zoomAt(f,mx,my){const r=cv.getBoundingClientRect();if(mx===undefined){mx=r.width/2;my=r.height/2}
+ const px=cx+(mx-r.width/2)/(s*AR),py=cy+(my-r.height/2)/s;const ns=Math.max(0.03,Math.min(12,s*f));
+ cx=px-(mx-r.width/2)/(ns*AR);cy=py-(my-r.height/2)/ns;s=ns;draw()}
+fig.addEventListener("wheel",e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.deltaY<0?1.25:0.8,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+document.getElementById("zin").onclick=()=>zoomAt(1.5);document.getElementById("zout").onclick=()=>zoomAt(1/1.5);
+document.getElementById("edge").onchange=e=>{showEdge=e.target.checked;draw()};
+document.getElementById("blend").onchange=e=>{blend=e.target.value;draw()};
+document.getElementById("alpha").oninput=e=>{alpha=+e.target.value;draw()};
+new ResizeObserver(()=>{fit();draw()}).observe(fig);
+document.getElementById("layers").innerHTML=LAYERS.map(([k,l])=>`<button data-k="${k}" aria-pressed="false">${l}</button>`).join("");
+document.getElementById("regions").innerHTML=REG.map(([l],i)=>`<button data-i="${i}" aria-pressed="false">${l}</button>`).join("");
+document.getElementById("layers").onclick=e=>{const b=e.target.closest("button");if(b)setLayer(b.dataset.k)};
+document.getElementById("regions").onclick=e=>{const b=e.target.closest("button");if(!b)return;const g=REG[+b.dataset.i];
+ for(const q of document.querySelectorAll("#regions button"))q.setAttribute("aria-pressed",q===b);goto(g[1][0],g[1][1],g[2])};
+function renderPref(){
+ const P=D.pref.slice().sort((a,b)=>(pmode==="tot"?b.tot2024-a.tot2024:b.mean2024-a.mean2024));
+ const val=p=>pmode==="tot"?p.tot2024:p.mean2024,mx=Math.max(...P.map(val));
+ document.getElementById("pnote").textContent=pmode==="tot"?"2024年の合計（億m³、1画素＝100m²換算、森林0.10）。面積の大きい県ほど長い。":"2024年の面積あたり（m³/m²）。県の面積（水域なども含む有効画素）で割った値。森林・畑地の割合が高いほど長い。";
+ document.getElementById("pref").innerHTML=P.map(p=>`<div class="row"><span>${esc(p.name)}</span><i style="width:${(val(p)/mx*100).toFixed(1)}%"></i><em>${pmode==="tot"?esc(p.tot2024.toFixed(2)):esc(p.mean2024.toFixed(3))}</em></div>`).join("")}
+document.getElementById("pmode").onclick=e=>{const b=e.target.closest("button");if(!b)return;pmode=b.dataset.k;
+ for(const q of document.querySelectorAll("#pmode button"))q.setAttribute("aria-pressed",q===b);renderPref()};
+fetch("meta.json").then(r=>r.json()).then(m=>{M=m;M.cellpix=25*37.5;fit();
+ document.getElementById("ramp").innerHTML=M.palette.map(c=>`<i style="background:${c}"></i>`).join("");
+ document.getElementById("ticks").innerHTML=["0","1","2","3","4","5","6","7","8","9+"].map(t=>`<span>${t}</span>`).join("");
+ loadOv("pref_edge").then(i=>{ov["pref_edge_i"]=i;draw()});
+ fetch("../bm/bm.json").then(r=>r.json()).then(b=>{B=b;img("../bm/ov.jpg").then(i=>{ov.bm_i=i;draw()})}).catch(()=>{});
+ setLayer("y2024");goto(136.5,35.5,0);
+ return fetch("data.json")}).then(r=>r.json()).then(d=>{D=d;
+ const n=d.nation,y=k=>n.find(r=>r.year===k);
+ document.getElementById("figs").innerHTML=[[`${y(2024).tot.toFixed(0)}億m³`,"2024年の全国合計（47都道府県、100m²換算、森林0.10）"],[`${d.forest_share}%`,"そのうち森林・竹林の分"],[`${(y(2024).tot-y(2022).tot>=0?"+":"")}${((y(2024).tot/y(2022).tot-1)*100).toFixed(1)}%`,"2022→2024（同じ系列の版どうし）"]].map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("");
+ document.querySelector("#ntab tbody").innerHTML=n.map(r=>`<tr><td>${r.year}${r.year===2011?"（版が違う）":""}</td><td class="n">${r.tot.toFixed(0)}億m³</td><td class="n">${r.low.toFixed(0)}億m³</td><td class="n">${r.geo.toFixed(0)}億m³</td></tr>`).join("");
+ document.getElementById("ptab").innerHTML=d.params.map(p=>`<tr><td>${esc(p.jaxa)}</td><td>${esc(p.tsunag)}</td><td class="n">${p.cap===null?"—":esc(p.cap)}</td><td class="n">${p.cap===null?"値なし":esc(+(p.cap*100).toFixed(3))+" m³"}</td></tr>`).join("");
+ renderPref()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
