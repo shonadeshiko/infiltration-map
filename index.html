@@ -6,6 +6,7 @@
 <title>水のしみこみやすさ 全国試作</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
 /* VOICE: 研究の試作を同僚に見せる。落ち着いて、限界も同じ画面に書く。
    IDEA: 水文地質図の一枚。地図が主役、凡例は土の断面のような帯。
@@ -40,17 +41,19 @@ h2{font-size:24px;line-height:1.2;margin:0 0 12px;font-weight:700}
 button:focus-visible{outline:3px solid #d8b365;outline-offset:2px}
 label.chk{display:flex;gap:6px;align-items:center;font-size:15px;min-height:44px;padding:0 6px}
 label.chk input[type=checkbox]{width:20px;height:20px}
-.fig{position:relative;height:min(78vh,880px);min-height:420px;max-width:1400px;margin:0 auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:light-dark(#e9eef0,#0a1213);touch-action:none;cursor:grab}
-.fig canvas{position:absolute;inset:0;width:100%;height:100%}
-.hud{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;pointer-events:none;max-width:calc(100% - 20px)}
-.attr{position:absolute;right:8px;bottom:6px;font-size:11px;background:color-mix(in srgb,var(--bg) 80%,transparent);padding:1px 6px;border-radius:4px}.attr a{color:var(--ink)}
+.fig{position:relative;height:min(78vh,880px);min-height:420px;max-width:var(--page);margin:0 auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#bfd5f2}
+#map{position:absolute;inset:0;background:#bfd5f2;font:inherit}
+/* 250m のセルは拡大してもぼかさない(背景の地理院タイルは普通に表示) */
+.leaflet-container .ovt img{image-rendering:pixelated}
+.leaflet-container .leaflet-control-attribution{font-size:11px}
+.leaflet-bar a{width:40px;height:40px;line-height:40px;font-size:20px}
+.leaflet-popup-content{font:13px/1.45 "Zen Kaku Gothic New",system-ui,sans-serif;margin:12px 14px}
+.leaflet-popup-content b.big{font-size:26px;font-weight:900;color:#01665e;font-variant-numeric:tabular-nums}
+.leaflet-popup-content table{font-size:13px;margin:4px 0}.leaflet-popup-content td,.leaflet-popup-content th{padding:3px 4px}
+.leaflet-popup-content .small{color:#55625f}
+.hud{position:absolute;z-index:1000;left:10px;bottom:22px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;pointer-events:none;max-width:calc(100% - 20px)}
 select{font:inherit;font-size:16px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 6px}
 input[type=range]{width:120px;flex:none;accent-color:#01665e}
-.pop{position:absolute;z-index:2;width:250px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px 8px;font-size:13px;line-height:1.45;box-shadow:0 4px 16px rgb(0 0 0/.18);cursor:auto}
-.pop b.big{font-size:26px;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums}
-.pop table{font-size:13px;margin:4px 0}.pop td{padding:3px 4px}.pop .x{position:absolute;right:4px;top:2px;border:0;background:none;color:var(--mute);font-size:20px;min-height:32px;width:32px;cursor:pointer}
-.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
-.zoom .btn{width:44px;padding:0;font-size:22px;background:color-mix(in srgb,var(--bg) 90%,transparent)}
 .legend{max-width:1400px;margin:10px auto 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;color:var(--mute)}
 .ramp{display:grid;grid-template-columns:repeat(10,1fr);height:16px;border-radius:4px;overflow:hidden}
 .note{max-width:1400px;margin:6px auto 0;font-size:13px;color:var(--mute)}
@@ -84,12 +87,11 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 <div class="seg" id="regions" role="group" aria-label="地域へ移動"></div>
 <label class="chk"><input type="checkbox" id="edge" checked> 県の境(図の境)</label>
 <label class="chk"><input type="checkbox" id="spr"> 湧水</label>
-<label class="chk">重ね方 <select id="blend"><option value="multiply">乗算</option><option value="normal">透過のみ</option></select></label>
-<label class="chk">濃さ <input type="range" id="alpha" min="0.2" max="1" step="0.05" value="0.7" aria-label="上の層の濃さ"></label>
+<label class="chk">重ね方 <select id="blend"><option value="normal">透過のみ</option><option value="multiply">乗算</option></select></label>
+<label class="chk">濃さ <input type="range" id="alpha" min="0.2" max="1" step="0.05" value="0.75" aria-label="上の層の濃さ"></label>
 </div>
-<div class="fig" id="fig"><canvas id="cv"></canvas>
-<div class="zoom"><button class="btn" id="zin" aria-label="拡大">+</button><button class="btn" id="zout" aria-label="縮小">−</button></div>
-<div class="attr">背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院 淡色地図</a></div><div class="hud" id="hud">ドラッグで移動、ホイール・ピンチで拡大、クリックでその地点の数値</div><div class="pop" id="pop" hidden></div></div>
+<div class="fig" id="fig"><div id="map"></div>
+<div class="hud" id="hud">ドラッグで移動、ホイール・ピンチで拡大、クリックでその地点の数値</div></div>
 <div class="legend"><span id="lgL">しみこみにくい</span><div class="ramp" id="ramp"></div><span id="lgR">しみこみやすい</span></div>
 <p class="note" id="lnote"></p>
 <p class="note" id="sprl" hidden></p>
@@ -127,129 +129,111 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 <li>都心が中くらいの値になるのは、ローム層・平らな台地という「土地の素質」が高く、市街地の低さを打ち消すため。素質と現状を分けて見たいときは、層を切り替えて比べる。</li>
 <li>20万分の1の図を250mに載せているので、細かい区分は境の位置ごと粗い。地表面だけが新しい(2024年)。</li>
 </ul>
-<p class="small">出典: 国土交通省「20万分の1土地分類基本調査」、JAXA「高解像度土地利用土地被覆図」2024、国土地理院「4分の1地域メッシュ全国傾斜マップ」(2026、doi:10.57499/RESEARCH_2026_007)を加工。背景は国土地理院 淡色地図(z10 を取得して貼り直し)。湧水は © OpenStreetMap contributors(ODbL)、環境省「名水百選」「平成の名水百選」(一覧・座標は Wikipedia 経由)、環境省 湧水保全ポータルサイト「代表的な湧水」をもとに位置を国土地理院 住所検索で付けて作成。格子は EPSG:4612(JGD2000)、4分の1地域メッシュ(約250m)。外部脳 PJ95 試作(2026-12-05)。</p>
+<p class="small">出典: 国土交通省「20万分の1土地分類基本調査」、JAXA「高解像度土地利用土地被覆図」2024、国土地理院「4分の1地域メッシュ全国傾斜マップ」(2026、doi:10.57499/RESEARCH_2026_007)を加工。背景は地理院タイル(淡色地図)。地図は Leaflet(Web メルカトル)で表示し、各層は格子の色をそのままタイルに貼り直した。湧水は © OpenStreetMap contributors(ODbL)、環境省「名水百選」「平成の名水百選」(一覧・座標は Wikipedia 経由)、環境省 湧水保全ポータルサイト「代表的な湧水」をもとに位置を国土地理院 住所検索で付けて作成。格子は EPSG:4612(JGD2000)、4分の1地域メッシュ(約250m)。外部脳 PJ95 試作(2026-12-05)。</p>
 </div></section>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 {
 const LAYERS=[["index","指数"],["soil","土壌"],["geo","地質"],["cover","地表面"],["slope","傾斜"]];
 const LNOTE={index:"4つの層の重み付き平均(0〜100)。",soil:"土壌の点数。黒ボク土(火山灰の土)が広い東日本・九州で高い。",geo:"表層地質の点数。県の境で切り替わるところは凡例の違いの影響がある。",cover:"地表面の点数。市街地・温室が多いほど低い。",slope:"傾斜の点数。平らなほど高い。"};
-const REG=[["全国",[134.5,38.2],0],["首都圏",[139.9,35.7],10],["熊本",[130.85,32.88],22],["富士山",[138.75,35.33],22],["北上山地",[141.4,39.05],22]];
-const cv=document.getElementById("cv"),fig=document.getElementById("fig"),hud=document.getElementById("hud");
-const ctx=cv.getContext("2d");
-let D=null,M=null,layer="index",ov={},tiles={},ovData={};
-let cx=0,cy=0,s=0.1,showEdge=true,B=null,alpha=0.7,blend="multiply";
-const AR=Math.cos(36*Math.PI/180)*0.003125/(7.5/3600);
+const REG=[["全国",null,0],["首都圏",[35.7,139.9],9],["熊本",[32.88,130.85],10],["富士山",[35.33,138.75],10],["北上山地",[39.05,141.4],10]];
+const JP=[[24.0,122.9],[45.6,146.0]];
+const hud=document.getElementById("hud");
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let D=null,M=null,V=null,layer="index",alpha=0.75,blend="normal",SP=null,sel=null;
+
+// ---- 地図(Leaflet、Web メルカトル)。背景は地理院タイル 淡色地図をそのまま読む ----
+const map=L.map("map",{zoomSnap:0.25,zoomDelta:1,minZoom:4,maxZoom:16,maxBounds:[[18,115],[50,155]],attributionControl:true,preferCanvas:true});
+map.attributionControl.setPrefix(false);
+L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",{maxZoom:18,maxNativeZoom:18,
+ attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル(淡色地図)</a>'}).addTo(map);
+map.createPane("ov").style.zIndex=350;map.createPane("edge").style.zIndex=360;map.createPane("selp").style.zIndex=640;
+// 各層: 19_xyz_tiles.py が作った XYZ タイル(z4〜11)。z11 より先は拡大して使う(セルの角をぼかさない)
+const ovOpt={pane:"ov",minZoom:4,maxZoom:16,maxNativeZoom:11,bounds:JP,className:"ovt",errorTileUrl:""};
+const OV={};for(const[k]of LAYERS)OV[k]=L.tileLayer(`xyz/${k}/{z}/{x}/{y}.png`,ovOpt);
+const EDGE=L.tileLayer("xyz/pref_edge/{z}/{x}/{y}.png",{...ovOpt,pane:"edge",className:"ovt",opacity:0.55});
+EDGE.addTo(map);
+function applyStyle(){const p=map.getPane("ov");p.style.mixBlendMode=blend==="multiply"?"multiply":"normal";OV[layer].setOpacity(alpha)}
+function setLayer(n){if(OV[layer])map.removeLayer(OV[layer]);layer=n;OV[n].addTo(map);applyStyle();
+ for(const b of document.querySelectorAll("#layers button"))b.setAttribute("aria-pressed",b.dataset.k===n);
+ document.getElementById("lnote").textContent=LNOTE[n];document.getElementById("lgL").textContent=n==="index"?"しみこみにくい":"点数 低";document.getElementById("lgR").textContent=n==="index"?"しみこみやすい":"点数 高"}
+function home(){map.fitBounds([[31.0,129.3],[45.5,145.8]],{padding:[0,0]})}
+
+// ---- 数値タイル(val/): 指数格子(EPSG:4612、4分の1地域メッシュ)のまま。a=指数・土壌・地質、b=地表面・傾斜・市街地率。255=データなし ----
+const vt={};
 function img(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
-async function loadOv(n){if(!ov[n]){ov[n]=img(n+"/ov.png")}return ov[n]}
-function tile(n,r,c,ext="png"){const k=n+r+"_"+c;if(!tiles[k]){tiles[k]={p:img(`${n}/t_${r}_${c}.${ext}`).then(i=>{tiles[k].i=i;draw()})}}return tiles[k].i}
-function fit(){const w=fig.clientWidth,h=fig.clientHeight;cv.width=w*devicePixelRatio;cv.height=h*devicePixelRatio}
-function draw(){
- if(!M)return;const W=cv.width,H=cv.height,dpr=devicePixelRatio;
- ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=false;
- const sy=s*dpr,sx=s*AR*dpr,x0=W/2-cx*sx,y0=H/2-cy*sy;
- // 下地: 国土地理院 淡色地図(指数の2倍の細かさ)。なめらかに拡大する
- if(B){ctx.imageSmoothingEnabled=true;ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
-  if(ov.bm_i)ctx.drawImage(ov.bm_i,x0,y0,M.w*sx,M.h*sy);
-  if(s>0.5){const bx=sx/2,by=sy/2;for(let r=0;r<B.tiles;r++)for(let c=0;c<B.tiles;c++){
-   const tx=x0+c*B.tw*bx,ty=y0+r*B.th*by;if(tx>W||ty>H||tx+B.tw*bx<0||ty+B.th*by<0)continue;
-   const t=tile("bm",r,c,"jpg");if(t)ctx.drawImage(t,tx,ty,t.width*bx,t.height*by)}}}
- ctx.imageSmoothingEnabled=false;
- for(const n of [layer].concat(showEdge?["pref_edge"]:[])){
-  const edge=n==="pref_edge";
-  ctx.globalCompositeOperation=edge||blend==="normal"?"source-over":"multiply";ctx.globalAlpha=edge?0.55:alpha;
-  const o=ov[n+"_i"];if(o&&(!edge||s<=0.35))ctx.drawImage(o,x0,y0,M.w*sx,M.h*sy);
-  if(s>0.35){for(let r=0;r<M.tiles;r++)for(let c=0;c<M.tiles;c++){
-   const tx=x0+c*M.tw*sx,ty=y0+r*M.th*sy,tw=M.tw*sx,th=M.th*sy;
-   if(tx>W||ty>H||tx+tw<0||ty+th<0)continue;const t=tile(n,r,c);if(t)ctx.drawImage(t,tx,ty,t.width*sx,t.height*sy)}}
- }
- ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
- // 湧水(出典ごとの色。環境省の「大字まで」は位置が粗いので白抜き)
- if(showSpr&&SP){const rr=(s>1?4.5:s>0.3?3.5:2.2)*dpr;ctx.lineWidth=(s>0.3?1.5:1)*dpr;
-  for(const q of SP.p){const[px,py]=toPx(q[0],q[1]),X=x0+px*sx,Y=y0+py*sy;if(X<-9||Y<-9||X>W+9||Y>H+9)continue;
-   const c=SC[q[2]];ctx.beginPath();ctx.arc(X,Y,rr,0,7);if(c[1]){ctx.fillStyle=c[0];ctx.fill();ctx.strokeStyle="#fff"}else{ctx.fillStyle="rgba(255,255,255,.6)";ctx.fill();ctx.strokeStyle=c[0]}ctx.stroke()}}
- // クリックした地点: セルの枠(250m)と、数値の吹き出しの位置
- if(sel){const X=x0+Math.floor(sel.px)*sx,Y=y0+Math.floor(sel.py)*sy,m=Math.max(6*dpr,sx);
-  ctx.lineWidth=2*dpr;ctx.strokeStyle="#d8b365";ctx.strokeRect(X-(m-sx)/2,Y-(m*sy/sx-sy)/2,m,m*sy/sx);
-  const fw=fig.clientWidth,fh=fig.clientHeight,ex=(X+sx/2)/dpr,ey=(Y+sy/2)/dpr,pw=pop.offsetWidth||250,ph=pop.offsetHeight||200;
-  pop.style.left=Math.max(6,Math.min(fw-pw-6,ex+14))+"px";pop.style.top=Math.max(6,Math.min(fh-ph-6,ey-ph/2))+"px"}
-}
-// 数値タイル(val/): a=指数・土壌・地質、b=地表面・傾斜・市街地率。0〜100 の値をそのまま RGB に入れた PNG、255=データなし
-const pop=document.getElementById("pop");let V=null,sel=null;const vt={};
-fetch("val/val.json").then(r=>r.json()).then(j=>V=j).catch(()=>{});
 function vtile(k,r,c){const key=k+r+"_"+c;if(!vt[key])vt[key]=img(`val/${k}_${r}_${c}.png`).then(i=>{if(!i)return null;const t=document.createElement("canvas");t.width=i.width;t.height=i.height;const x=t.getContext("2d",{willReadFrequently:true});x.drawImage(i,0,0);return x});return vt[key]}
-async function valueAt(px,py){const c=Math.floor(px),r=Math.floor(py);if(!V||c<0||r<0||c>=M.w||r>=M.h)return null;
+const DX=0.003125,DY=7.5/3600;
+function cellOf(lat,lng){if(!M)return null;const b=M.bounds;return[Math.floor((lng-b[0])/DX),Math.floor((b[3]-lat)/DY)]}
+function cellBounds(c,r){const b=M.bounds;return[[b[3]-(r+1)*DY,b[0]+c*DX],[b[3]-r*DY,b[0]+(c+1)*DX]]}
+async function valueAt(c,r){if(!V||c<0||r<0||c>=M.w||r>=M.h)return null;
  const tr=Math.floor(r/V.ts),tc=Math.floor(c/V.ts);if(!V.have.includes(tr+"_"+tc))return null;
  const[a,b]=await Promise.all([vtile("a",tr,tc),vtile("b",tr,tc)]);if(!a||!b)return null;
  const p=a.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data,q=b.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data;
  const f=v=>v===V.nodata?null:v;return{index:f(p[0]),soil:f(p[1]),geo:f(p[2]),cover:f(q[0]),slope:f(q[1]),urban:f(q[2])}}
-const WT={soil:0.25,geo:0.25,cover:0.30,slope:0.20},NM={soil:"土壌",geo:"地質",cover:"地表面",slope:"傾斜"};
-async function showValue(px,py){sel={px,py};const[lon,lat]=lonlat(Math.floor(px)+0.5,Math.floor(py)+0.5);
- pop.hidden=false;pop.innerHTML=`<button class="x" aria-label="閉じる">×</button><div class="small">北緯 ${lat.toFixed(4)}° 東経 ${lon.toFixed(4)}°</div>読み込み中…`;draw();
- const v=await valueAt(px,py);if(!sel||sel.px!==px||sel.py!==py)return;
- let h=`<button class="x" aria-label="閉じる">×</button><div class="small">北緯 ${lat.toFixed(4)}° 東経 ${lon.toFixed(4)}°(セル中心、約250m)</div>`;
- if(!v)h+="<p style=\"margin:6px 0\">海、または陸の画素が半分未満のセル(データなし)</p>";
+const WT={soil:0.25,geo:0.25,cover:0.30,slope:0.20},NM={soil:"土壌",geo:"地質",cover:"地表面",slope:"傾斜"},KEY={index:"index",soil:"soil",geo:"geo",cover:"cover",slope:"slope"};
+
+// マウスを置いた所: その250mセルの、表示中の層の値(数値タイルから読む正確な値)
+let hv=0;
+map.on("mousemove",async e=>{const id=++hv,{lat,lng}=e.latlng,cr=cellOf(lat,lng);let t=`北緯 ${lat.toFixed(3)}° 東経 ${lng.toFixed(3)}°`;
+ if(cr){const v=await valueAt(cr[0],cr[1]);if(id!==hv)return;const nm=LAYERS.find(l=>l[0]===layer)[1];
+  t+=`  ${nm}: ${v&&v[KEY[layer]]!==null?v[KEY[layer]]:"データなし"}`}
+ if(SP&&map.hasLayer(SPL)){let bd=144,bq=null;const p0=e.containerPoint;for(const q of SP.p){const pt=map.latLngToContainerPoint([q[1],q[0]]);const d=(pt.x-p0.x)**2+(pt.y-p0.y)**2;if(d<bd){bd=d;bq=q}}
+  if(bq)t+=`  湧水: ${bq[3]||"(名前なし)"}(${SP.src[bq[2]]})`}
+ hud.textContent=t});
+map.on("mouseout",()=>{hv++;hud.textContent="ドラッグで移動、ホイール・ピンチで拡大、クリックでその地点の数値"});
+
+// クリックした所: セルの枠と数値の吹き出し
+let selRect=null;
+map.on("click",async e=>{const{lat,lng}=e.latlng,cr=cellOf(lat,lng);if(!cr)return;const[c,r]=cr,cb=cellBounds(c,r);
+ if(selRect)map.removeLayer(selRect);selRect=L.rectangle(cb,{pane:"selp",color:"#d8b365",weight:2.5,fill:false,interactive:false}).addTo(map);
+ const lat0=(cb[0][0]+cb[1][0])/2,lng0=(cb[0][1]+cb[1][1])/2,key=c+"_"+r;sel=key;
+ const head=`<div class="small">北緯 ${lat0.toFixed(4)}° 東経 ${lng0.toFixed(4)}°(セル中心、約250m)</div>`;
+ const pu=L.popup({maxWidth:270,minWidth:230,autoPanPadding:[20,20]}).setLatLng([lat0,lng0]).setContent(head+"読み込み中…").openOn(map);
+ pu.on("remove",()=>{if(sel===key&&selRect){map.removeLayer(selRect);selRect=null;sel=null}});
+ const v=await valueAt(c,r);if(sel!==key)return;let h=head;
+ if(!v)h+='<p style="margin:6px 0">海、または陸の画素が半分未満のセル(データなし)</p>';
  else{const ks=Object.keys(WT).filter(k=>v[k]!==null),ws=ks.reduce((s,k)=>s+WT[k],0);
-  h+=v.index===null?"<p style=\"margin:6px 0\">指数: 計算できず(土壌・地質の両方が無い)</p>":`<div>しみこみやすさ指数 <b class="big">${v.index}</b> / 100</div>`;
+  h+=v.index===null?'<p style="margin:6px 0">指数: 計算できず(土壌・地質の両方が無い)</p>':`<div>しみこみやすさ指数 <b class="big">${v.index}</b> / 100</div>`;
   h+=`<table><thead><tr><th>層</th><th>点数</th><th>重み</th></tr></thead><tbody>`+Object.keys(WT).map(k=>`<tr><td>${NM[k]}</td><td class="n">${v[k]===null?"なし":v[k]}</td><td class="n">${v[k]===null||v.index===null?"—":(WT[k]/ws).toFixed(2)}</td></tr>`).join("")+`</tbody></table>`;
   h+=`<div class="small">市街地の割合 ${v.urban===null?"—":v.urban+"%"}(JAXA 2024)${ks.length<4&&v.index!==null?`。${4-ks.length}層が無いので残り${ks.length}層の重みで按分`:""}</div>`}
- pop.innerHTML=h;draw()}
-pop.addEventListener("pointerdown",e=>e.stopPropagation());
-pop.addEventListener("click",e=>{if(e.target.closest(".x")){sel=null;pop.hidden=true;draw()}});
+ pu.setContent(h)});
+
+// ---- 湧水(出典ごとの色。環境省の「大字まで」は位置が粗いので白抜き) ----
 const SC=[["#2f6fd0",1],["#c2185b",1],["#d95f02",1],["#d95f02",0]];
-let SP=null,showSpr=false;
-function setLayer(n){layer=n;for(const b of document.querySelectorAll("#layers button"))b.setAttribute("aria-pressed",b.dataset.k===n);
- document.getElementById("lnote").textContent=LNOTE[n];document.getElementById("lgL").textContent=n==="index"?"しみこみにくい":"点数 低";document.getElementById("lgR").textContent=n==="index"?"しみこみやすい":"点数 高";
- loadOv(n).then(i=>{ov[n+"_i"]=i;prepOv(n,i);draw()})}
-function prepOv(n,i){if(ovData[n]||!i)return;const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(i,0,0);ovData[n]={x,w:i.width}}
-function lonlat(px,py){const b=M.bounds;return[b[0]+px*0.003125,b[3]-py*7.5/3600]}
-function toPx(lon,lat){const b=M.bounds;return[(lon-b[0])/0.003125,(b[3]-lat)/(7.5/3600)]}
-function goto(lon,lat,z){[cx,cy]=toPx(lon,lat);if(z)s=z/10;else{s=Math.min(fig.clientHeight/M.h,fig.clientWidth/(M.w*AR))*1.02}draw()}
-function hover(e){if(!M)return;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
- const px=cx+(mx-r.width/2)/(s*AR),py=cy+(my-r.height/2)/s;const[lon,lat]=lonlat(px,py);
- let v="—";const d=ovData[layer];if(d&&px>=0&&py>=0&&px<M.w&&py<M.h){const p=d.x.getImageData(Math.floor(px/4),Math.floor(py/4),1,1).data;
-  if(p[3]>0){const hex="#"+[p[0],p[1],p[2]].map(q=>q.toString(16).padStart(2,"0")).join("");const k=M.palette.indexOf(hex);if(k>=0)v=`${k*10}〜${k*10+10}`}else v="データなし"}
- let sp="";if(showSpr&&SP){let bd=64,bq=null;for(const q of SP.p){const[qx,qy]=toPx(q[0],q[1]),d=((qx-px)*s*AR)**2+((qy-py)*s)**2;if(d<bd){bd=d;bq=q}}
-  if(bq)sp=`  湧水: ${bq[3]||"(名前なし)"}(${SP.src[bq[2]]})`}
- hud.textContent=`北緯 ${lat.toFixed(3)}° 東経 ${lon.toFixed(3)}°  ${LAYERS.find(l=>l[0]===layer)[1]}: ${v}(約1kmの色から読んだ目安。クリックで正確な値)${sp}`}
-let drag=null,pts=new Map(),pinch=null,tap=null;
-fig.addEventListener("pointerdown",e=>{if(e.target.closest(".zoom,.pop"))return;fig.setPointerCapture(e.pointerId);tap=pts.size===0?[e.clientX,e.clientY]:null;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)drag=[e.clientX,e.clientY,cx,cy];else if(pts.size===2){const[a,b]=[...pts.values()];pinch=[Math.hypot(a[0]-b[0],a[1]-b[1]),s];drag=null}fig.style.cursor="grabbing"});
-fig.addEventListener("pointermove",e=>{hover(e);if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
- if(pinch&&pts.size===2){const[a,b]=[...pts.values()];s=Math.max(0.03,Math.min(12,pinch[1]*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch[0]));draw()}
- else if(drag){cx=drag[2]-(e.clientX-drag[0])/(s*AR);cy=drag[3]-(e.clientY-drag[1])/s;draw()}});
-const up=e=>{if(tap&&e.type==="pointerup"&&pts.size===1&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<6&&M){
-  const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;showValue(cx+(mx-r.width/2)/(s*AR),cy+(my-r.height/2)/s)}
- if(pts.size>1)tap=null;pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pts.size===0)drag=null;fig.style.cursor="grab"};
-fig.addEventListener("pointerup",up);fig.addEventListener("pointercancel",up);
-function zoomAt(f,mx,my){const r=cv.getBoundingClientRect();if(mx===undefined){mx=r.width/2;my=r.height/2}
- const px=cx+(mx-r.width/2)/(s*AR),py=cy+(my-r.height/2)/s;const ns=Math.max(0.03,Math.min(12,s*f));
- cx=px-(mx-r.width/2)/(ns*AR);cy=py-(my-r.height/2)/ns;s=ns;draw()}
-fig.addEventListener("wheel",e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.deltaY<0?1.25:0.8,e.clientX-r.left,e.clientY-r.top)},{passive:false});
-document.getElementById("zin").onclick=()=>zoomAt(1.5);document.getElementById("zout").onclick=()=>zoomAt(1/1.5);
-document.getElementById("edge").onchange=e=>{showEdge=e.target.checked;draw()};
-document.getElementById("spr").onchange=e=>{showSpr=e.target.checked;document.getElementById("sprl").hidden=!showSpr;
- if(showSpr&&!SP)fetch("springs.json").then(r=>r.json()).then(j=>{SP=j;
-  document.getElementById("sprl").innerHTML="湧水: "+j.src.map((n,i)=>`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px;vertical-align:-1px;background:${SC[i][1]?SC[i][0]:"#fff"};box-shadow:0 0 0 2px ${SC[i][0]}"></span>${esc(n)} ${j.p.filter(q=>q[2]===i).length}点`).join("")+"。環境省の点は住所から付けた代表点で、湧き口そのものではない。";draw()});draw()};
-document.getElementById("blend").onchange=e=>{blend=e.target.value;draw()};
-document.getElementById("alpha").oninput=e=>{alpha=+e.target.value;draw()};
-new ResizeObserver(()=>{fit();draw()}).observe(fig);
+const SPL=L.layerGroup();const ren=L.canvas({padding:0.3});
+function sprStyle(i){const z=map.getZoom(),c=SC[i];return{renderer:ren,pane:"selp",radius:z>=11?5:z>=8?4:2.5,weight:z>=8?1.5:1,color:c[1]?"#fff":c[0],fillColor:c[1]?c[0]:"#fff",fillOpacity:c[1]?1:0.6,opacity:1,interactive:false}}
+function buildSpr(){SPL.clearLayers();for(const q of SP.p)L.circleMarker([q[1],q[0]],sprStyle(q[2])).addTo(SPL)}
+map.on("zoomend",()=>{if(SP&&map.hasLayer(SPL))buildSpr()});
+document.getElementById("spr").onchange=e=>{const on=e.target.checked;document.getElementById("sprl").hidden=!on;
+ if(!on){map.removeLayer(SPL);return}
+ const go=()=>{buildSpr();SPL.addTo(map)};if(SP)return go();
+ fetch("springs.json").then(r=>r.json()).then(j=>{SP=j;
+  document.getElementById("sprl").innerHTML="湧水: "+j.src.map((n,i)=>`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px;vertical-align:-1px;background:${SC[i][1]?SC[i][0]:"#fff"};box-shadow:0 0 0 2px ${SC[i][0]}"></span>${esc(n)} ${j.p.filter(q=>q[2]===i).length}点`).join("")+"。環境省の点は住所から付けた代表点で、湧き口そのものではない。";go()})};
+
+// ---- 操作 ----
+document.getElementById("edge").onchange=e=>{e.target.checked?EDGE.addTo(map):map.removeLayer(EDGE)};
+document.getElementById("blend").onchange=e=>{blend=e.target.value;applyStyle()};
+document.getElementById("alpha").oninput=e=>{alpha=+e.target.value;applyStyle()};
 document.getElementById("layers").innerHTML=LAYERS.map(([k,l])=>`<button data-k="${k}" aria-pressed="false">${l}</button>`).join("");
 document.getElementById("regions").innerHTML=REG.map(([l],i)=>`<button data-i="${i}" aria-pressed="false">${l}</button>`).join("");
 document.getElementById("layers").onclick=e=>{const b=e.target.closest("button");if(b)setLayer(b.dataset.k)};
 document.getElementById("regions").onclick=e=>{const b=e.target.closest("button");if(!b)return;const g=REG[+b.dataset.i];
- for(const q of document.querySelectorAll("#regions button"))q.setAttribute("aria-pressed",q===b);goto(g[1][0],g[1][1],g[2])};
-const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-fetch("data.json").then(r=>r.json()).then(d=>{D=d;M=d.meta;fit();
+ for(const q of document.querySelectorAll("#regions button"))q.setAttribute("aria-pressed",q===b);g[1]?map.setView(g[1],g[2]):home()};
+new ResizeObserver(()=>map.invalidateSize()).observe(document.getElementById("map"));
+setLayer("index");home();window.__map=map;
+fetch("val/val.json").then(r=>r.json()).then(j=>V=j).catch(()=>{});
+
+// ---- ページの数字・表 ----
+fetch("data.json").then(r=>r.json()).then(d=>{D=d;M=d.meta;
  document.getElementById("ramp").innerHTML=M.palette.map(c=>`<i style="background:${c}"></i>`).join("");
  const cov=d.coverage;
  const sv=k=>(d.sens.find(r=>r["案"]===k)||{})["順位相関(基本案と)"];
  document.getElementById("figs").innerHTML=[[`${cov["計算できた割合%"]}%`,`陸のセルで計算できた割合(4層そろうのは${cov["割合%"]}%)`],[`${sv("地質なし")}`,"地質を外したときの順位相関(地図の形を最も左右する層)"],[`${sv("層の相関 地表面×傾斜")}`,"地表面と傾斜の相関(平地ほど市街地・水田で打ち消し合う)"]].map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("");
  const mx=Math.max(...d.pref.map(p=>p.mean));
  document.getElementById("pref").innerHTML=d.pref.map(p=>`<div class="row"><span>${esc(p.name)}</span><i style="width:${(p.mean/mx*100).toFixed(1)}%;background:${M.palette[Math.min(9,Math.floor(p.mean/10))]}"></i><em>${esc(p.mean)}</em></div>`).join("");
- document.querySelector("#sens tbody").innerHTML=d.sens.map(r=>`<tr><td>${esc(r["案"])}</td><td class="n">${esc(r["順位相関(基本案と)"])}</td><td class="n">${r["上位20%の一致率"]===""?"—":esc(r["上位20%の一致率"])}</td></tr>`).join("");
- loadOv("pref_edge").then(i=>{ov["pref_edge_i"]=i;draw()});
- fetch("bm/bm.json").then(r=>r.json()).then(b=>{B=b;img("bm/ov.jpg").then(i=>{ov.bm_i=i;draw()})}).catch(()=>{});
- setLayer("index");goto(134.5,38.2,0)});
+ document.querySelector("#sens tbody").innerHTML=d.sens.map(r=>`<tr><td>${esc(r["案"])}</td><td class="n">${esc(r["順位相関(基本案と)"])}</td><td class="n">${r["上位20%の一致率"]===""?"—":esc(r["上位20%の一致率"])}</td></tr>`).join("")});
 }
 </script>
 </body>
