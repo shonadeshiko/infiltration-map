@@ -6,7 +6,7 @@
 <title>水のしみこみやすさ 全国試作</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <style>
 /* VOICE: 研究の試作を同僚に見せる。落ち着いて、限界も同じ画面に書く。
    IDEA: 水文地質図の一枚。地図が主役、凡例は土の断面のような帯。
@@ -135,7 +135,7 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 <p class="small">出典: 国土交通省「20万分の1土地分類基本調査」、JAXA「高解像度土地利用土地被覆図」2024、国土地理院「4分の1地域メッシュ全国傾斜マップ」(2026、doi:10.57499/RESEARCH_2026_007)を加工。背景は地理院タイル(淡色地図)。地図は Leaflet(Web メルカトル)で表示し、各層は格子の色をそのままタイルに貼り直した。湧水は © OpenStreetMap contributors(ODbL)、環境省「名水百選」「平成の名水百選」(一覧・座標は Wikipedia 経由)、環境省 湧水保全ポータルサイト「代表的な湧水」をもとに位置を国土地理院 住所検索で付けて作成。格子は EPSG:4612(JGD2000)、4分の1地域メッシュ(約250m)。外部脳 PJ95 試作(2026-12-05)。</p>
 </div></section>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script>
 {
 const LAYERS=[["surface","地表の浸透"],["storage","地下にためる力"],["index","総合(旧)"],["soil","土壌"],["geo","地質"],["cover","地表面"],["slope","傾斜"]];
