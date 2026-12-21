@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>関東の雨水の浸透能力 10mマップ</title>
+<meta name="claude:search" content="関東1都6県の土地被覆（JAXA、約10m）に TSUNAG の土地利用別浸透能力を当てはめた Web 地図。2022年と2024年を切り替え、地図上に四角形や多角形を描くとその範囲の浸透能力の合計と土地利用ごとの内訳を計算し、市街地を樹林地に置き換えた場合などの増減を試算できる。">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#eff3f3;--ink:#13201f;--mute:#53625f;--line:#d3dcdc;--acc:#1d566c;--warn:#a5522a}
+/* 全セクションで同じ幅・同じ左右の余白にして、ヘッダと地図の左端をそろえる */
+:root{--page:1400px;--gut:clamp(12px,2.5vw,40px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,44px) var(--gut)}
+.wrap{max-width:var(--page);margin:0 auto}
+h1,.lede{word-break:keep-all;overflow-wrap:anywhere}
+h1{font-size:clamp(24px,3vw,40px);line-height:1.2;margin:0 0 12px;font-weight:900;text-wrap:balance}
+h2{font-size:21px;line-height:1.3;margin:0 0 10px;font-weight:700}
+h3{font-size:16px;margin:16px 0 6px;font-weight:700}
+.lede{font-size:clamp(15px,1.25vw,17px);max-width:52em;margin:0;word-break:auto-phrase}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;max-width:var(--page);margin:0 auto;padding:0 var(--gut)}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:0;background:var(--panel);color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;font-weight:700}
+.btn{border:1px solid var(--line);border-radius:10px}
+.btn.primary{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+.btn:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #d8b365;outline-offset:2px}
+@media(max-width:700px){.seg{width:100%}.seg button{flex:1 1 auto}}
+label.chk{display:flex;gap:6px;align-items:center;font-size:15px;min-height:44px;white-space:nowrap}
+#map{height:min(74vh,820px);min-height:420px;border:1px solid var(--line);border-radius:12px;background:#e9eef0}
+#map.drawing{cursor:crosshair}
+.leaflet-container{font:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:16px;height:12px;border-radius:2px;display:inline-block;border:1px solid rgb(0 0 0/.15)}
+.side{display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--panel);border-radius:12px;padding:14px 16px}
+.small{font-size:13px;color:var(--mute);line-height:1.55}
+.status{font-size:14px;min-height:1.6em}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tfoot td{font-weight:700;border-bottom:0}
+.big{font-size:26px;font-weight:900;color:var(--acc);line-height:1.15;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+select,input[type=number]{font:inherit;font-size:15px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:0 6px;width:100%}
+input[type=range]{width:100%;accent-color:#1d566c}
+.froms{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px}
+.froms label{display:flex;gap:5px;align-items:center;min-height:32px}
+.delta{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
+.notes{max-width:var(--page);margin:0 auto}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>関東の雨水の<wbr>浸透能力を、<wbr>10mで<wbr>測って<wbr>試算する</h1>
+<p class="lede">JAXA の約10mの土地被覆図（2022年・2024年）に、緑地認定制度 TSUNAG の土地利用別の浸透能力（強い雨のとき1時間に浸み込ませられる量の目安、m³/m²）を当てはめた地図です。地図に範囲を描くと、その中の合計と土地利用ごとの内訳を10mの画素で数えます。市街地を樹林地に置き換えたらどれだけ増えるか、も試せます。1画素は10m×10m＝100m²とみなしています。年間の地下水涵養量ではありません。</p>
+<p class="lede" style="margin-top:10px"><a href="../" style="color:var(--acc);font-weight:700">全国版（約250m、2011・2022・2024年）はこちら</a></p>
+</div></header>
+
+<div class="app">
+<section aria-label="地図">
+<div class="bar">
+<div class="seg" id="years" role="group" aria-label="年"></div>
+<div class="seg" id="modes" role="group" aria-label="表示"><button data-k="cap" aria-pressed="true">浸透能力</button><button data-k="lulc" aria-pressed="false">土地利用</button></div>
+<label class="chk" style="flex:1 1 160px;max-width:220px">濃さ <input type="range" id="alpha" min="0.2" max="1" step="0.05" value="0.75" aria-label="上の層の濃さ"></label>
+</div>
+<div id="map"></div>
+<div class="legend" id="legend"></div>
+<p class="small" style="margin:6px 0 0">縮小しているときの表示は 2×2 の多数決で間引いた簡略版です。範囲の計算は常に元の10mの画素で行います。東京都の島しょ部は伊豆大島・利島あたりまでで、それより南（新島以南・小笠原）は入っていません。</p>
+</section>
+
+<aside class="side">
+<div class="panel">
+<h2>範囲を描いて計算</h2>
+<div class="bar" style="margin:0">
+<button class="btn" id="dRect">四角形を描く</button>
+<button class="btn" id="dPoly">多角形を描く</button>
+<button class="btn" id="dClear">消す</button>
+</div>
+<p class="small" id="howto">四角形は2つの角をクリック。多角形は頂点を順にクリックし、最後の点をダブルクリック（または最初の点をクリック）で確定。</p>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+<div class="panel" id="result" hidden>
+<h2>範囲の中の浸透能力</h2>
+<div class="grid2" id="sum"></div>
+<h3>土地利用ごとの内訳</h3>
+<div class="scroll"><table id="tab"></table></div>
+<p class="small" id="foot"></p>
+</div>
+<div class="panel" id="scen" hidden>
+<h2>土地利用を置き換えた試算</h2>
+<p class="small" style="margin-top:0">描いた範囲の中で、選んだ土地利用の一部または全部を別の土地利用に変えたら、浸透能力がどれだけ変わるかを計算します（<span id="scYearLbl"></span>）。</p>
+<div class="small">置き換える土地利用</div>
+<div class="froms" id="froms"></div>
+<div class="grid2" style="margin-top:8px">
+<label class="small">置き換え後<select id="toSel"></select></label>
+<label class="small">その何%を置き換えるか<input type="number" id="pct" min="0" max="100" step="5" value="100"></label>
+</div>
+<div id="scOut" style="margin-top:10px"></div>
+</div>
+</aside>
+</div>
+
+<section class="band"><div class="notes">
+<h2>使っている値と、この地図で言えないこと</h2>
+<div class="scroll"><table id="ptab" style="max-width:820px"></table></div>
+<ul>
+<li>表しているのは<b>浸透能力</b>（強い雨のときに1時間で浸み込ませられる量の目安）で、年間に地下水まで届く量ではありません。雨の量・蒸発散・土壌・地質・傾斜は入っていません。</li>
+<li>値の元は都市の敷地を想定した表です。山地の森林や農地に一律で当てはめるのは、制度の想定より広い使い方です。森林・竹林は「階層構造があり踏み固められていない樹林地」の 0.10（下限は植栽地の 0.05）。水田・湿地は表に無いため、減水深（17.5 mm/日）を時間あたりに換算した暫定値です。水域・ソーラーパネル・岩礁干潟は値を置いていません。</li>
+<li>市街地は建物・舗装として 0 なので、庭や植え込みの分は入っていません（少なめに出ます）。置き換えの試算も、土地利用の区分を入れ替えただけの単純な掛け算です。</li>
+<li>JAXA の画素は 1/12000 度で、関東では実際は 1画素 約70m²です。表の「実面積で数えると」は、範囲の中心の緯度での画素面積を掛けた概算です。</li>
+<li>範囲の境界では、画素の大部分が内側にある画素を数えます（全国版の「画素の中心が中にある」とほぼ同じ）。</li>
+</ul>
+<p class="small">出典: 国土交通省「優良緑地確保計画認定制度（TSUNAG）の評価基準等の見直しについて」（2026年2月）、福本・進藤（農研機構研究報告 農村工学研究部門 第3号、2019）、JAXA「高解像度土地利用土地被覆図」（2022・2024）、国土数値情報 行政区域（N03、2025年）を加工。背景は地理院タイル（淡色地図）。地図ライブラリ Leaflet。格子は JAXA と同じ緯度経度（1/12000度）。2026-12-21 作成。</p>
+</div></section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+{
+const CAPCOL={0:"#f4f1e6",0.073:"#e6ebc9",0.2:"#cde2b0",2:"#7fc093",10:"#24727c",13:"#173a58"};
+const CAPLBL=[[0,"0（市街地・温室）"],[0.073,"0.07（水田・湿地）"],[0.2,"0.2（裸地）"],[2,"2（草地）"],[10,"10（森林・竹林）"],[13,"13（畑地）"]];
+const LUCOL={1:"#5b9bd5",2:"#c0504d",3:"#9fd8e8",4:"#f0d264",5:"#b5d98b",6:"#2e7d32",7:"#3f8f3a",8:"#1b5e20",9:"#4c9a52",10:"#c9b18a",11:"#7cb342",12:"#6a5acd",13:"#5fb3a0",14:"#e0a0c0",15:"#9e9e9e"};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(v,d=0)=>(Math.abs(v)<0.5*10**-d?0:v).toLocaleString("ja-JP",{maximumFractionDigits:d,minimumFractionDigits:d});
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const $=id=>document.getElementById(id);
+let M,HIST,year,mode="cap",alpha=0.75,lut=new Uint8ClampedArray(64),have={},C={},last=null,poly=null;
+
+Promise.all([fetch("meta.json").then(r=>r.json()),fetch("hist.json").then(r=>r.json())]).then(([m,h])=>{M=m;HIST=h;init()});
+
+function capOf(code){const c=M.classes.find(x=>x.code===code);return c?c.cap:null}
+function nameOf(code){const c=M.classes.find(x=>x.code===code);return c?c.name:String(code)}
+function lowOf(code){const c=M.classes.find(x=>x.code===code);return c?c.low:null}
+// 分類コード → 色（RGBA）
+function buildLut(){lut.fill(0);for(let k=1;k<16;k++){let col=null;
+ if(mode==="lulc")col=LUCOL[k];else{const c=capOf(k);if(c!==null){const v=+(c*100).toFixed(3);col=CAPCOL[v]??CAPCOL[Object.keys(CAPCOL).map(Number).reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a)]}}
+ if(col){const[r,g,b]=hex(col);lut.set([r,g,b,255],k*4)}}
+ $("legend").innerHTML=mode==="lulc"?[1,2,3,4,5,6,10,11,12,13,14,15].map(k=>`<span><i style="background:${LUCOL[k]}"></i>${esc(k===6?"森林":nameOf(k))}</span>`).join(""):
+  CAPLBL.map(([v,l])=>`<span><i style="background:${CAPCOL[v]}"></i>${l}</span>`).join("")+`<span><i style="background:transparent"></i>値なし（水域・ソーラー・岩礁干潟）</span><span>単位: m³ / 100m²</span>`}
+
+// チャンク（512×512、R 値＝分類コード）を読む
+function chunk(y,lv,key){const id=`${y}/${lv}/${key}`;if(id in C)return C[id];
+ if(!have[y][lv].has(key))return C[id]=Promise.resolve(null);
+ return C[id]=new Promise(res=>{const im=new Image();im.onload=()=>{const cv=document.createElement("canvas");cv.width=cv.height=M.ch;const x=cv.getContext("2d",{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,M.ch,M.ch).data,a=new Uint8Array(M.ch*M.ch);for(let i=0;i<a.length;i++)a[i]=d[i*4];res(a)};im.onerror=()=>res(null);im.src=`c${y}/L${lv}/${key}.png`})}
+
+function init(){
+ year=M.years[M.years.length-1];
+ for(const y of M.years){have[y]={};for(const lv in M.chunks[y])have[y][lv]=new Set(M.chunks[y][lv])}
+ $("years").innerHTML=M.years.map(y=>`<button data-k="${y}" aria-pressed="${y===year}">${y}年</button>`).join("");
+ $("ptab").innerHTML=`<thead><tr><th>JAXA の分類</th><th>当てはめた TSUNAG の土地利用</th><th class="n">m³/m²</th><th class="n">下限</th></tr></thead><tbody>`+M.classes.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.tsunag)}</td><td class="n">${c.cap===null?"—":c.cap}</td><td class="n">${c.low===null?"—":c.low}</td></tr>`).join("")+"</tbody>";
+ buildLut();
+ const map=L.map("map",{minZoom:7,maxZoom:17,zoomSnap:0.5,maxBounds:[[33.8,137.3],[38.2,142]],doubleClickZoom:true}).setView([35.95,139.65],8.5);
+ L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（淡色地図）／JAXA HRLULC・TSUNAG を加工'}).addTo(map);
+ const Layer=L.GridLayer.extend({createTile(co,done){const t=document.createElement("canvas");t.width=t.height=256;drawTile(t,co).then(()=>done(null,t));return t}});
+ const lay=new Layer({opacity:alpha,maxZoom:17}).addTo(map);
+ async function drawTile(t,co){
+  const n=256*2**co.z,screen=360/n,lv=Math.max(0,Math.min(M.nlev-1,Math.floor(Math.log2(screen/M.res)))),s=M.res*2**lv,ch=M.ch;
+  const X=new Float64Array(256),Y=new Float64Array(256);
+  for(let i=0;i<256;i++){X[i]=(((co.x*256+i+.5)/n)*360-180-M.lon0)/s;const yy=Math.PI*(1-2*(co.y*256+i+.5)/n);Y[i]=(M.lat0-Math.atan(Math.sinh(yy))*180/Math.PI)/s}
+  const limW=M.w/2**lv,limH=M.h/2**lv;
+  const cx0=Math.floor(Math.max(0,X[0])/ch),cx1=Math.floor(Math.min(limW-1,X[255])/ch),cy0=Math.floor(Math.max(0,Y[0])/ch),cy1=Math.floor(Math.min(limH-1,Y[255])/ch);
+  if(X[255]<0||Y[255]<0||X[0]>=limW||Y[0]>=limH)return;
+  const got={};const y=year;
+  await Promise.all(Array.from({length:(cy1-cy0+1)*(cx1-cx0+1)},(_,k)=>{const r=cy0+Math.floor(k/(cx1-cx0+1)),c=cx0+k%(cx1-cx0+1),key=`${r}_${c}`;return chunk(y,lv,key).then(a=>got[key]=a)}));
+  if(y!==year)return;
+  const ctx=t.getContext("2d"),img=ctx.createImageData(256,256),d=img.data;
+  for(let j=0;j<256;j++){const yy=Y[j];if(yy<0||yy>=limH)continue;const r=Math.floor(yy/ch),ry=Math.floor(yy-r*ch)*ch;
+   for(let i=0;i<256;i++){const xx=X[i];if(xx<0||xx>=limW)continue;const c=Math.floor(xx/ch),a=got[r+"_"+c];if(!a)continue;
+    const k=a[ry+Math.floor(xx-c*ch)]*4;if(!lut[k+3])continue;const o=(j*256+i)*4;d[o]=lut[k];d[o+1]=lut[k+1];d[o+2]=lut[k+2];d[o+3]=255}}
+  ctx.putImageData(img,0,0)}
+ $("years").onclick=e=>{const b=e.target.closest("button");if(!b)return;year=+b.dataset.k;for(const q of $("years").children)q.setAttribute("aria-pressed",q===b);lay.redraw();if(last)showResult()};
+ $("modes").onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.k;for(const q of $("modes").children)q.setAttribute("aria-pressed",q===b);buildLut();lay.redraw()};
+ $("alpha").oninput=e=>{alpha=+e.target.value;lay.setOpacity(alpha)};
+
+ // ---- 描く
+ let draw=null,pts=[],temp=null;
+ const shape=L.layerGroup().addTo(map);
+ function startDraw(kind){clearAll();draw=kind;pts=[];$("map").classList.add("drawing");map.doubleClickZoom.disable();
+  $("status").textContent=kind==="rect"?"1つめの角をクリックしてください":"頂点をクリックしてください（ダブルクリックで確定）"}
+ function clearAll(){draw=null;pts=[];shape.clearLayers();temp=null;poly=null;last=null;$("result").hidden=true;$("scen").hidden=true;$("status").textContent="";$("map").classList.remove("drawing");map.doubleClickZoom.enable()}
+ $("dRect").onclick=()=>startDraw("rect");$("dPoly").onclick=()=>startDraw("poly");$("dClear").onclick=clearAll;
+ function redrawTemp(extra){shape.clearLayers();const p=extra?pts.concat([extra]):pts;
+  if(draw==="rect"&&p.length===2){const[a,b]=p;L.rectangle([a,b],{color:"#d8b365",weight:2,fillOpacity:.08}).addTo(shape)}
+  else if(p.length>1)L.polyline(p,{color:"#d8b365",weight:2,dashArray:"5 4"}).addTo(shape);
+  for(const q of pts)L.circleMarker(q,{radius:4,color:"#d8b365",fillOpacity:1}).addTo(shape)}
+ map.on("click",e=>{if(!draw)return;
+  if(draw==="poly"&&pts.length>=3){const p0=map.latLngToContainerPoint(pts[0]),pe=map.latLngToContainerPoint(e.latlng);if(p0.distanceTo(pe)<10){finish();return}}
+  pts.push(e.latlng);
+  if(draw==="rect"&&pts.length===2){const[a,b]=pts;pts=[L.latLng(a.lat,a.lng),L.latLng(a.lat,b.lng),L.latLng(b.lat,b.lng),L.latLng(b.lat,a.lng)];finish();return}
+  if(draw==="rect")$("status").textContent="もう1つの角をクリックしてください";
+  redrawTemp()});
+ map.on("mousemove",e=>{if(draw&&pts.length)redrawTemp(e.latlng)});
+ map.on("dblclick",e=>{if(draw==="poly"){if(pts.length>=4)pts.pop();if(pts.length>=3)finish()}});
+ function finish(){const p=pts.slice();draw=null;$("map").classList.remove("drawing");setTimeout(()=>map.doubleClickZoom.enable(),300);
+  shape.clearLayers();poly=L.polygon(p,{color:"#d8b365",weight:2.5,fillOpacity:.06}).addTo(shape);compute(p.map(q=>[q.lng,q.lat]))}
+
+ // ---- 計算（L0 の画素で数える）
+ async function compute(ll){
+  const P=ll.map(([lon,lat])=>[(lon-M.lon0)/M.res,(M.lat0-lat)/M.res]),ch=M.ch;
+  const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
+  const cx0=Math.max(0,Math.floor(Math.min(...xs)/ch)),cx1=Math.min(M.w/ch-1,Math.floor(Math.max(...xs)/ch)),cy0=Math.max(0,Math.floor(Math.min(...ys)/ch)),cy1=Math.min(M.h/ch-1,Math.floor(Math.max(...ys)/ch));
+  const res={};for(const y of M.years)res[y]=new Float64Array(16);
+  const edge=[];let full=0;
+  for(let r=cy0;r<=cy1;r++)for(let c=cx0;c<=cx1;c++){const key=`${r}_${c}`;if(!M.years.some(y=>have[y][0].has(key)))continue;
+   const st=rectState(P,c*ch,r*ch,ch);if(st===0)continue;if(st===2){full++;for(const y of M.years){const h=HIST[y][key];if(h)for(let k=0;k<16;k++)res[y][k]+=h[k]}}else edge.push([r,c,key])}
+  if(edge.length>1500&&!confirm(`境界にかかる区画が ${edge.length} あり、計算に時間がかかります。続けますか？`)){clearAll();return}
+  const mc=document.createElement("canvas");mc.width=mc.height=ch;const mx=mc.getContext("2d",{willReadFrequently:true});
+  let done=0;
+  for(const[r,c,key]of edge){
+   mx.clearRect(0,0,ch,ch);mx.beginPath();P.forEach(([x,y],i)=>{const X=x-c*ch,Y=y-r*ch;i?mx.lineTo(X,Y):mx.moveTo(X,Y)});mx.closePath();mx.fillStyle="#000";mx.fill();
+   const md=mx.getImageData(0,0,ch,ch).data;
+   for(const y of M.years){const a=await chunk(y,0,key);if(!a)continue;const R=res[y];for(let i=0;i<a.length;i++)if(a[i]&&md[i*4+3]>=128)R[a[i]]++}
+   if(++done%20===0){$("status").textContent=`計算中… 境界の区画 ${done}/${edge.length}`;await new Promise(s=>setTimeout(s))}}
+  const clat=ll.reduce((s,p)=>s+p[1],0)/ll.length;
+  last={res,clat,area:polyAreaHa(ll),full,edge:edge.length};
+  $("status").textContent=`計算しました（中にまるごと入る区画 ${full}・境界の区画 ${edge.length}）`;
+  showResult()}
+ function inPoly(x,y,P){let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)o=!o}return o}
+ function segX(a,b,c,d){const f=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return f(a,b,c)*f(a,b,d)<0&&f(c,d,a)*f(c,d,b)<0}
+ // 0=外, 1=境界, 2=中にまるごと
+ function rectState(P,x,y,s){const cs=[[x,y],[x+s,y],[x+s,y+s],[x,y+s]],ins=cs.map(p=>inPoly(p[0],p[1],P)).filter(Boolean).length;
+  let cross=P.some(([px,py])=>px>x&&px<x+s&&py>y&&py<y+s);
+  if(!cross)for(let i=0,j=P.length-1;i<P.length&&!cross;j=i++)for(let k=0;k<4;k++)if(segX(P[j],P[i],cs[k],cs[(k+1)%4])){cross=true;break}
+  if(cross)return 1;return ins===4?2:ins===0?0:1}
+ function pxArea(lat){const a=6378137,f=1/298.257222101,e2=f*(2-f),p=lat*Math.PI/180,s2=Math.sin(p)**2,mer=a*(1-e2)/(1-e2*s2)**1.5,pv=a/Math.sqrt(1-e2*s2),r=M.res*Math.PI/180;return mer*r*pv*Math.cos(p)*r}
+ function polyAreaHa(ll){const R=6371008.8,rad=Math.PI/180;let s=0;for(let i=0,j=ll.length-1;i<ll.length;j=i++){s+=(ll[i][0]-ll[j][0])*rad*(2+Math.sin(ll[j][1]*rad)+Math.sin(ll[i][1]*rad))}return Math.abs(s*R*R/2)/1e4}
+
+ function totals(R,useLow){let t=0;for(let k=1;k<16;k++){const c=useLow?lowOf(k):capOf(k);if(c!==null)t+=R[k]*M.cell_m2*c}return t}
+ function showResult(){
+  const{res,clat}=last,f=pxArea(clat)/M.cell_m2,R=res[year],y0=M.years[0],y1=M.years[M.years.length-1];
+  const t=totals(R),tl=totals(R,true),t0=totals(res[y0]),t1=totals(res[y1]);
+  const npx=R.slice(1).reduce((a,b)=>a+b,0);
+  $("sum").innerHTML=`<div><div class="big">${fmt(t)} m³</div><div class="small">${year}年の合計（100m²換算・森林0.10）</div></div>
+   <div><div class="big">${npx?fmt(t/(npx*M.cell_m2),4):"—"}</div><div class="small">面積あたり（m³/m²）</div></div>
+   <div class="small">下限（森林0.05）: ${fmt(tl)} m³<br>実面積で数えると: 約${fmt(t*f)} m³</div>
+   <div class="small">${y0}→${y1}: ${t1-t0>=0?"+":""}${fmt(t1-t0)} m³（${t0?((t1/t0-1)*100).toFixed(1):"—"}%）<br>範囲の面積 約${fmt(last.area,1)} ha</div>`;
+  let rows="";for(let k=1;k<16;k++){if(!res[y0][k]&&!res[y1][k])continue;const c=capOf(k);
+   rows+=`<tr><td>${esc(nameOf(k))}</td><td class="n">${fmt(R[k]*M.cell_m2/1e4,1)}</td><td class="n">${c===null?"—":c}</td><td class="n">${c===null?"—":fmt(R[k]*M.cell_m2*c)}</td><td class="n">${c===null?"—":fmt((res[y1][k]-res[y0][k])*M.cell_m2*c)}</td></tr>`}
+  $("tab").innerHTML=`<thead><tr><th>土地利用</th><th class="n">面積 ha</th><th class="n">m³/m²</th><th class="n">${year}年 m³</th><th class="n">${y0}→${y1}</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>計</td><td class="n">${fmt(npx*M.cell_m2/1e4,1)}</td><td></td><td class="n">${fmt(t)}</td><td class="n">${fmt(t1-t0)}</td></tr></tfoot>`;
+  $("foot").textContent=`面積は1画素＝100m²とみなした値（実際の画素は約${pxArea(clat).toFixed(0)}m²）。${y0}年と${y1}年の差は土地被覆図どうしの差で、分類の揺れも含みます。`;
+  $("result").hidden=false;$("scen").hidden=false;buildScen()}
+
+ // ---- 置き換えの試算
+ function buildScen(){const R=last.res[year];$("scYearLbl").textContent=`${year}年の土地被覆で計算`;
+  const prev=new Set([...document.querySelectorAll("#froms input:checked")].map(i=>+i.value));
+  const fromList=[];for(let k=1;k<16;k++)if(R[k]&&capOf(k)!==null)fromList.push(k);
+  if(!prev.size)prev.add(2);
+  $("froms").innerHTML=fromList.map(k=>`<label><input type="checkbox" value="${k}" ${prev.has(k)?"checked":""}>${esc(nameOf(k))}（${fmt(R[k]*M.cell_m2/1e4,1)} ha）</label>`).join("")||`<span class="small">置き換えられる土地利用がありません</span>`;
+  const tv=$("toSel").value;
+  const opts=[[6,"樹林地（森林と同じ 0.10）"],[4,"畑地（0.13）"],[5,"草地（0.02）"],[3,"水田・湿地（0.00073）"],[10,"裸地（0.002）"],[2,"市街地・建物（0）"]];
+  $("toSel").innerHTML=opts.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");$("toSel").value=tv||"6";scen()}
+ function scen(){if(!last)return;const R=last.res[year],to=+$("toSel").value,ct=capOf(to),pct=Math.max(0,Math.min(100,+$("pct").value||0))/100;
+  let area=0,d=0,dl=0;for(const i of document.querySelectorAll("#froms input:checked")){const k=+i.value,n=R[k]*pct;area+=n*M.cell_m2;d+=n*M.cell_m2*(ct-capOf(k));dl+=n*M.cell_m2*(lowOf(to)-lowOf(k))}
+  const t=totals(R);
+  $("scOut").innerHTML=area?`<div class="small">置き換える面積 ${fmt(area/1e4,1)} ha</div><div class="delta" style="color:${d>=0?"var(--acc)":"var(--warn)"}">${d>=0?"+":""}${fmt(d)} m³</div><div class="small">範囲の合計 ${fmt(t)} → ${fmt(t+d)} m³（${t?(d/t*100>=0?"+":"")+(d/t*100).toFixed(1)+"%":"—"}）。下限（森林・樹林地0.05）なら ${dl>=0?"+":""}${fmt(dl)} m³。</div>`:`<div class="small">置き換える土地利用を選んでください</div>`}
+ window.kantoCheck={compute,result:()=>last&&Object.fromEntries(M.years.map(y=>[y,Array.from(last.res[y])]))}; // 点検用
+ $("froms").addEventListener("change",scen);$("toSel").onchange=scen;$("pct").oninput=scen;
+}
+}
+</script>
+</body>
+</html>
