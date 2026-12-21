@@ -76,7 +76,7 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 <body>
 <header class="band"><div class="wrap head"><div>
 <h1 id="title">水のしみこみやすさは、<wbr>無償データだけで<wbr>全国250mまで<wbr>作れる</h1>
-<p class="lede" id="lede">土壌・表層地質・地表面・傾斜の4つの層に点数を付けて重ねた試作です。点数と重みは暫定で、全国の湧水との照らし合わせでは指数全体ではっきり当たるという結果は出ていません(地質の層だけ弱く合う)。地図は拡大・縮小でき、層を切り替えると何が効いているかが見えます。</p>
+<p class="lede" id="lede">土壌・表層地質・地表面・傾斜の4つの層に点数を付けた試作です。2026-12-21 に、指数を<b>「地表の浸透」</b>(土壌＋地表面: 雨が地面にしみこむか)と<b>「地下にためる力」</b>(地質＋傾斜: しみこんだ水を地下にためられるか)の二つに分けました。前者は環境省 Eco-DRR の雨水浸透の判定と、後者は川の渇水流量・湧水の場所とよく合い、一つの指数ではどちらにも合わせられなかったためです。点数と重みは暫定です。</p>
 </div>
 <div class="figs" id="figs"></div>
 </div></header>
@@ -99,12 +99,12 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 
 <section class="band"><div class="wrap cols">
 <div>
-<h2>都道府県で見ると</h2>
-<p class="small">指数の平均。20万土地分類の図がどの県のものかで集計(行政界ではない)。棒の色は指数の色。</p>
+<h2>都道府県で見ると(旧版の総合指数)</h2>
+<p class="small">旧版の総合指数の平均。20万土地分類の図がどの県のものかで集計(行政界ではない)。棒の色は指数の色。</p>
 <div class="rows" id="pref"></div>
 </div>
 <div>
-<h2>重みを変えても、地図の形は保たれるか</h2>
+<h2>重みを変えても、地図の形は保たれるか(旧版の総合指数)</h2>
 <p class="small">基本案(土壌0.25・地質0.25・地表面0.30・傾斜0.20)と別の案を、20万セルの標本で比べた。</p>
 <div class="scroll"><table class="stack" id="sens"><thead><tr><th>比べたもの</th><th>順位相関</th><th>上位20%の一致率</th></tr></thead><tbody></tbody></table></div>
 <div class="panel" style="margin-top:18px">
@@ -123,10 +123,13 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 <h2>この地図で言えること・言えないこと</h2>
 <ul id="caveats">
 <li>表しているのは<b>相対的な「しみこみやすさ」の順位</b>で、mm/年の浸透量ではない。雨の多さは入れていない(降水を入れた水収支は次の段階)。</li>
-<li>点数と重みは一般的な水文学の知識による暫定の序列で、文献の数値ではない。全国の湧水(OSM・名水百選・環境省「代表的な湧水」、地図の「湧水」で表示)と照らし合わせたところ、指数全体では湧水の場所をほぼ見分けられなかった(地質の層だけ弱く合う)。湧水は地下水が出てくる所で、しみこむ所そのものではない。井戸・河川の低水流量ではまだ検証していない。</li>
+<li>点数と重みは一般的な水文学の知識による暫定の序列で、文献の数値ではない。二つの指数の重みは旧版の重みを按分しただけで、下の物差しに合わせて調整はしていない。</li>
+<li>確かめた結果: <b>地下にためる力</b>は、日本の480流域(GSIM)の渇水流量の比と順位相関0.52、湧水の場所を全国の無作為点からAUC 0.66(OSM)〜0.85(環境省「代表的な湧水」)で見分けた。ただし湧水の近く(5〜20km)の地点と比べると0.58〜0.63で、同じ地域の中で湧水の場所を当てる力は弱い。<b>地表の浸透</b>は、環境省 Eco-DRR の雨水浸透機能の判定(良好 対 不適)をAUC 0.83で見分けた。Eco-DRR も規則による判定で、実測ではない。</li>
+<li>二つの指数は逆向きに動きやすい(順位相関 −0.40)。平地は傾斜の点数が高いが市街地・水田が多く、山地はその逆のため。両方とも高いセルは約8%。</li>
 <li>土壌・地質は昭和42〜53年の県ごとの調査で、<b>県の境で地質の色が切り替わる</b>ことがある(凡例が県ごとに違うため)。境で急に変わるところは、まず調査の違いを疑う。</li>
-<li>土壌か地質の片方が無いセル(東京の市街地など、土壌の区分が「市街地」の所)は、残りの層の重みで按分した。どのセルが何層で計算されたかは GIS の layers_used.tif にある。</li>
-<li>都心が中くらいの値になるのは、ローム層・平らな台地という「土地の素質」が高く、市街地の低さを打ち消すため。素質と現状を分けて見たいときは、層を切り替えて比べる。</li>
+<li>旧版の総合指数では、土壌か地質の片方が無いセル(東京の市街地など、土壌の区分が「市街地」の所)は、残りの層の重みで按分した。どのセルが何層で計算されたかは GIS の layers_used.tif にある。</li>
+<li>都心は、地表の浸透が低く(市街地)、地下にためる力は高い(ローム層・平らな台地)。旧版の総合指数ではこの二つが打ち消し合って中くらいの値になっていた。</li>
+<li>土壌の区分が無いセルは、地表の浸透を地表面だけで出した。地質の区分が無いセルは、地下にためる力を出していない。</li>
 <li>20万分の1の図を250mに載せているので、細かい区分は境の位置ごと粗い。地表面だけが新しい(2024年)。</li>
 </ul>
 <p class="small">出典: 国土交通省「20万分の1土地分類基本調査」、JAXA「高解像度土地利用土地被覆図」2024、国土地理院「4分の1地域メッシュ全国傾斜マップ」(2026、doi:10.57499/RESEARCH_2026_007)を加工。背景は地理院タイル(淡色地図)。地図は Leaflet(Web メルカトル)で表示し、各層は格子の色をそのままタイルに貼り直した。湧水は © OpenStreetMap contributors(ODbL)、環境省「名水百選」「平成の名水百選」(一覧・座標は Wikipedia 経由)、環境省 湧水保全ポータルサイト「代表的な湧水」をもとに位置を国土地理院 住所検索で付けて作成。格子は EPSG:4612(JGD2000)、4分の1地域メッシュ(約250m)。外部脳 PJ95 試作(2026-12-05)。</p>
@@ -135,13 +138,15 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 {
-const LAYERS=[["index","指数"],["soil","土壌"],["geo","地質"],["cover","地表面"],["slope","傾斜"]];
-const LNOTE={index:"4つの層の重み付き平均(0〜100)。",soil:"土壌の点数。黒ボク土(火山灰の土)が広い東日本・九州で高い。",geo:"表層地質の点数。県の境で切り替わるところは凡例の違いの影響がある。",cover:"地表面の点数。市街地・温室が多いほど低い。",slope:"傾斜の点数。平らなほど高い。"};
+const LAYERS=[["surface","地表の浸透"],["storage","地下にためる力"],["index","総合(旧)"],["soil","土壌"],["geo","地質"],["cover","地表面"],["slope","傾斜"]];
+const LNOTE={surface:"地表の浸透 = 土壌0.45＋地表面0.55(0〜100)。雨が地面にしみこむか。雨庭・浸透施設の向き不向きを見る。環境省 Eco-DRR の雨水浸透の判定とよく合う(AUC 0.83)。",
+ storage:"地下にためる力 = 地質0.56＋傾斜0.44(0〜100)。しみこんだ水を地下にため、ゆっくり出せるか。地下水の涵養域を見る。川の渇水流量(480流域で順位相関0.52)・湧水の場所(AUC 0.66〜0.85)とよく合う。",
+ index:"旧版の総合指数: 4つの層の重み付き平均(土壌0.25・地質0.25・地表面0.30・傾斜0.20)。上の二つに分けたので参考として残した。",soil:"土壌の点数。黒ボク土(火山灰の土)が広い東日本・九州で高い。",geo:"表層地質の点数。県の境で切り替わるところは凡例の違いの影響がある。",cover:"地表面の点数。市街地・温室が多いほど低い。",slope:"傾斜の点数。平らなほど高い。"};
 const REG=[["全国",null,0],["首都圏",[35.7,139.9],9],["熊本",[32.88,130.85],10],["富士山",[35.33,138.75],10],["北上山地",[39.05,141.4],10]];
 const JP=[[24.0,122.9],[45.6,146.0]];
 const hud=document.getElementById("hud");
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let D=null,M=null,V=null,layer="index",alpha=0.75,blend="normal",SP=null,sel=null;
+let D=null,M=null,V=null,layer="surface",alpha=0.75,blend="normal",SP=null,sel=null;
 
 // ---- 地図(Leaflet、Web メルカトル)。背景は地理院タイル 淡色地図をそのまま読む ----
 const map=L.map("map",{zoomSnap:0.25,zoomDelta:1,minZoom:4,maxZoom:16,maxBounds:[[18,115],[50,155]],attributionControl:true,preferCanvas:true});
@@ -157,7 +162,8 @@ EDGE.addTo(map);
 function applyStyle(){const p=map.getPane("ov");p.style.mixBlendMode=blend==="multiply"?"multiply":"normal";OV[layer].setOpacity(alpha)}
 function setLayer(n){if(OV[layer])map.removeLayer(OV[layer]);layer=n;OV[n].addTo(map);applyStyle();
  for(const b of document.querySelectorAll("#layers button"))b.setAttribute("aria-pressed",b.dataset.k===n);
- document.getElementById("lnote").textContent=LNOTE[n];document.getElementById("lgL").textContent=n==="index"?"しみこみにくい":"点数 低";document.getElementById("lgR").textContent=n==="index"?"しみこみやすい":"点数 高"}
+ const LG={surface:["しみこみにくい","しみこみやすい"],storage:["ためにくい","ためやすい"],index:["しみこみにくい","しみこみやすい"]}[n]||["点数 低","点数 高"];
+ document.getElementById("lnote").textContent=LNOTE[n];document.getElementById("lgL").textContent=LG[0];document.getElementById("lgR").textContent=LG[1]}
 function home(){map.fitBounds([[31.0,129.3],[45.5,145.8]],{padding:[0,0]})}
 
 // ---- 数値タイル(val/): 指数格子(EPSG:4612、4分の1地域メッシュ)のまま。a=指数・土壌・地質、b=地表面・傾斜・市街地率。255=データなし ----
@@ -171,8 +177,11 @@ async function valueAt(c,r){if(!V||c<0||r<0||c>=M.w||r>=M.h)return null;
  const tr=Math.floor(r/V.ts),tc=Math.floor(c/V.ts);if(!V.have.includes(tr+"_"+tc))return null;
  const[a,b]=await Promise.all([vtile("a",tr,tc),vtile("b",tr,tc)]);if(!a||!b)return null;
  const p=a.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data,q=b.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data;
- const f=v=>v===V.nodata?null:v;return{index:f(p[0]),soil:f(p[1]),geo:f(p[2]),cover:f(q[0]),slope:f(q[1]),urban:f(q[2])}}
-const WT={soil:0.25,geo:0.25,cover:0.30,slope:0.20},NM={soil:"土壌",geo:"地質",cover:"地表面",slope:"傾斜"},KEY={index:"index",soil:"soil",geo:"geo",cover:"cover",slope:"slope"};
+ const f=v=>v===V.nodata?null:v,o={index:f(p[0]),soil:f(p[1]),geo:f(p[2]),cover:f(q[0]),slope:f(q[1]),urban:f(q[2])};
+ // 二つの指数は 29_two_indices.py と同じ式で、4層の点数(整数)から出す。地表の浸透は土壌が無ければ地表面だけ、地下にためる力は地質と傾斜の両方が要る
+ o.surface=o.cover===null?null:Math.round(o.soil===null?o.cover:WS.soil*o.soil+WS.cover*o.cover);
+ o.storage=o.geo===null||o.slope===null?null:Math.round(WG.geo*o.geo+WG.slope*o.slope);return o}
+const WT={soil:0.25,geo:0.25,cover:0.30,slope:0.20},WS={soil:.25/.55,cover:.30/.55},WG={geo:.25/.45,slope:.20/.45},NM={soil:"土壌",geo:"地質",cover:"地表面",slope:"傾斜"},KEY={surface:"surface",storage:"storage",index:"index",soil:"soil",geo:"geo",cover:"cover",slope:"slope"};
 
 // マウスを置いた所: その250mセルの、表示中の層の値(数値タイルから読む正確な値)
 let hv=0;
@@ -195,9 +204,12 @@ map.on("click",async e=>{const{lat,lng}=e.latlng,cr=cellOf(lat,lng);if(!cr)retur
  const v=await valueAt(c,r);if(sel!==key)return;let h=head;
  if(!v)h+='<p style="margin:6px 0">海、または陸の画素が半分未満のセル(データなし)</p>';
  else{const ks=Object.keys(WT).filter(k=>v[k]!==null),ws=ks.reduce((s,k)=>s+WT[k],0);
-  h+=v.index===null?'<p style="margin:6px 0">指数: 計算できず(土壌・地質の両方が無い)</p>':`<div>しみこみやすさ指数 <b class="big">${v.index}</b> / 100</div>`;
-  h+=`<table><thead><tr><th>層</th><th>点数</th><th>重み</th></tr></thead><tbody>`+Object.keys(WT).map(k=>`<tr><td>${NM[k]}</td><td class="n">${v[k]===null?"なし":v[k]}</td><td class="n">${v[k]===null||v.index===null?"—":(WT[k]/ws).toFixed(2)}</td></tr>`).join("")+`</tbody></table>`;
-  h+=`<div class="small">市街地の割合 ${v.urban===null?"—":v.urban+"%"}(JAXA 2024)${ks.length<4&&v.index!==null?`。${4-ks.length}層が無いので残り${ks.length}層の重みで按分`:""}</div>`}
+  const sw=k=>k==="soil"?(v.soil===null?"—":WS.soil.toFixed(2)):k==="cover"?(v.soil===null?"1.00":WS.cover.toFixed(2)):"—";
+  const gw=k=>v.storage===null?"—":k==="geo"?WG.geo.toFixed(2):k==="slope"?WG.slope.toFixed(2):"—";
+  h+=`<div>地表の浸透 <b class="big">${v.surface===null?"—":v.surface}</b> / 100</div>`;
+  h+=`<div>地下にためる力 <b class="big">${v.storage===null?"—":v.storage}</b> / 100${v.storage===null?'<span class="small">(地質の区分が無い)</span>':""}</div>`;
+  h+=`<table><thead><tr><th>層</th><th>点数</th><th>地表の重み</th><th>地下の重み</th></tr></thead><tbody>`+Object.keys(WT).map(k=>`<tr><td>${NM[k]}</td><td class="n">${v[k]===null?"なし":v[k]}</td><td class="n">${sw(k)}</td><td class="n">${gw(k)}</td></tr>`).join("")+`</tbody></table>`;
+  h+=`<div class="small">旧版の総合指数 ${v.index===null?"—":v.index}。市街地の割合 ${v.urban===null?"—":v.urban+"%"}(JAXA 2024)${v.soil===null?"。土壌の区分が無いので地表の浸透は地表面だけ":""}</div>`}
  pu.setContent(h)});
 
 // ---- 湧水(出典ごとの色。環境省の「大字まで」は位置が粗いので白抜き) ----
