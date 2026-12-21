@@ -234,7 +234,7 @@ document.getElementById("layers").onclick=e=>{const b=e.target.closest("button")
 document.getElementById("regions").onclick=e=>{const b=e.target.closest("button");if(!b)return;const g=REG[+b.dataset.i];
  for(const q of document.querySelectorAll("#regions button"))q.setAttribute("aria-pressed",q===b);g[1]?map.setView(g[1],g[2]):home()};
 new ResizeObserver(()=>map.invalidateSize()).observe(document.getElementById("map"));
-setLayer("index");home();window.__map=map;
+setLayer("surface");home();window.__map=map;
 fetch("val/val.json").then(r=>r.json()).then(j=>V=j).catch(()=>{});
 
 // ---- ページの数字・表 ----
