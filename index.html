@@ -125,6 +125,7 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 <li>表しているのは<b>相対的な「しみこみやすさ」の順位</b>で、mm/年の浸透量ではない。雨の多さは入れていない(降水を入れた水収支は次の段階)。</li>
 <li>点数と重みは一般的な水文学の知識による暫定の序列で、文献の数値ではない。二つの指数の重みは旧版の重みを按分しただけで、下の物差しに合わせて調整はしていない。</li>
 <li>確かめた結果: <b>地下にためる力</b>は、日本の480流域(GSIM)の渇水流量の比と順位相関0.52、湧水の場所を全国の無作為点からAUC 0.66(OSM)〜0.85(環境省「代表的な湧水」)で見分けた。ただし湧水の近く(5〜20km)の地点と比べると0.58〜0.63で、同じ地域の中で湧水の場所を当てる力は弱い。<b>地表の浸透</b>は、環境省 Eco-DRR の雨水浸透機能の判定(良好 対 不適)をAUC 0.83で見分けた。Eco-DRR も規則による判定で、実測ではない。</li>
+<li><b>地表の浸透の点数は、土地利用と土壌から決めた目安で、数点の差に意味は無い。</b>国内の実測(金ほか2023、13文献)と合わせて言えるのは、「森林・畑は高い、草地・裸地はその次、水田は低い」という大きな順番まで。同じ森林でも、下草や踏み固めの違いで実測は数倍から10倍以上変わる。クリックすると、段階と実測の幅を表示する。散水型と冠水型は測り方の違いで、冠水型のほうが高く出る。</li>
 <li><b>水田の点数は低いが、水田の働きが小さいという意味ではない。</b>国内の実測で、水田にしみこむ速さは0〜1.7 mm/hと小さい(金ほか2023、土木技術資料65-2)ため5点とした。雨をためる働きや、長く水を張ることによる地下水の涵養は、この指数に入っていない。市街地の点数には実測の裏付けが無いので、水田と市街地の上下に意味は無い。</li>
 <li>二つの指数は逆向きに動きやすい(順位相関 −0.40)。平地は傾斜の点数が高いが市街地・水田が多く、山地はその逆のため。両方とも全国の上位半分に入るセルは約16%(無関係なら25%)。</li>
 <li>土壌・地質は昭和42〜53年の県ごとの調査で、<b>県の境で地質の色が切り替わる</b>ことがある(凡例が県ごとに違うため)。境で急に変わるところは、まず調査の違いを疑う。</li>
@@ -176,13 +177,24 @@ function cellOf(lat,lng){if(!M)return null;const b=M.bounds;return[Math.floor((l
 function cellBounds(c,r){const b=M.bounds;return[[b[3]-(r+1)*DY,b[0]+c*DX],[b[3]-r*DY,b[0]+(c+1)*DX]]}
 async function valueAt(c,r){if(!V||c<0||r<0||c>=M.w||r>=M.h)return null;
  const tr=Math.floor(r/V.ts),tc=Math.floor(c/V.ts);if(!V.have.includes(tr+"_"+tc))return null;
- const[a,b]=await Promise.all([vtile("a",tr,tc),vtile("b",tr,tc)]);if(!a||!b)return null;
+ const[a,b,l]=await Promise.all([vtile("a",tr,tc),vtile("b",tr,tc),vtile("c",tr,tc)]);if(!a||!b)return null;
  const p=a.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data,q=b.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data;
  const f=v=>v===V.nodata?null:v,o={index:f(p[0]),soil:f(p[1]),geo:f(p[2]),cover:f(q[0]),slope:f(q[1]),urban:f(q[2])};
+ // c=段階・割合%・主な土地利用(45_level_tiles.py)。読めなければ段階の行を出さないだけ
+ if(l){const s=l.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data;if(s[0]!==V.nodata)o.lv={k:s[0],p:s[1],u:s[2]}}
  // 二つの指数は 29_two_indices.py と同じ式で、4層の点数(整数)から出す。地表の浸透は土壌が無ければ地表面だけ、地下にためる力は地質と傾斜の両方が要る
  o.surface=o.cover===null?null:Math.round(o.soil===null?o.cover:WS.soil*o.soil+WS.cover*o.cover);
  o.storage=o.geo===null||o.slope===null?null:Math.round(WG.geo*o.geo+WG.slope*o.slope);return o}
 const WT={soil:0.25,geo:0.25,cover:0.30,slope:0.20},WS={soil:.25/.55,cover:.30/.55},WG={geo:.25/.45,slope:.20/.45},NM={soil:"土壌",geo:"地質",cover:"地表面",slope:"傾斜"},KEY={surface:"surface",storage:"storage",index:"index",soil:"soil",geo:"geo",cover:"cover",slope:"slope"};
+
+// 段階と実測の幅(金ほか2023 表-3、国内13文献)。点数の定義には使わない
+const LVN={1:"低",2:"中",3:"高",4:"実測なし",5:"混在"},LVG={1:"水田",2:"草地・裸地",3:"森林・畑",4:"市街地など"},
+ LVU={1:["森林","散水型 26〜466、冠水型 60〜1,900 mm/h"],2:["畑","冠水型 7〜1,430 mm/h"],3:["草地","散水型 18〜23、冠水型 0〜650 mm/h"],4:["裸地","散水型 0〜34、冠水型 8〜114 mm/h"],5:["水田","冠水型 0〜1.7 mm/h"]};
+function lvHtml(q){if(!q)return"";let x=`段階: <b>${LVN[q.k]}</b>`;
+ if(q.k===5)x+="(森林・畑、草地・裸地、水田、市街地などのどれも半分に届かない)。実測の幅は示せない。";
+ else if(q.k===4)x+=`(市街地などが${q.p}%)。この点数には実測の裏付けが無い。舗装と庭・緑地が混ざった目安。`;
+ else x+=`(${LVG[q.k]}が${q.p}%)。${LVU[q.u][0]}の国内の実測: ${LVU[q.u][1]}。${q.u===1?"下草や落ち葉が無い所、踏み固められた所では大きく下がる。":""}この地点の値ではない。設計には現地の試験が必要。`;
+ return`<div class="small" style="margin:0 0 6px">${x}</div>`}
 
 // マウスを置いた所: その250mセルの、表示中の層の値(数値タイルから読む正確な値)
 let hv=0;
@@ -207,7 +219,7 @@ map.on("click",async e=>{const{lat,lng}=e.latlng,cr=cellOf(lat,lng);if(!cr)retur
  else{const ks=Object.keys(WT).filter(k=>v[k]!==null),ws=ks.reduce((s,k)=>s+WT[k],0);
   const sw=k=>k==="soil"?(v.soil===null?"—":WS.soil.toFixed(2)):k==="cover"?(v.soil===null?"1.00":WS.cover.toFixed(2)):"—";
   const gw=k=>v.storage===null?"—":k==="geo"?WG.geo.toFixed(2):k==="slope"?WG.slope.toFixed(2):"—";
-  h+=`<div>地表の浸透 <b class="big">${v.surface===null?"—":v.surface}</b> / 100</div>`;
+  h+=`<div>地表の浸透 <b class="big">${v.surface===null?"—":v.surface}</b> / 100</div>`+lvHtml(v.lv);
   h+=`<div>地下にためる力 <b class="big">${v.storage===null?"—":v.storage}</b> / 100${v.storage===null?'<span class="small">(地質の区分が無い)</span>':""}</div>`;
   h+=`<table><thead><tr><th>層</th><th>点数</th><th>地表の重み</th><th>地下の重み</th></tr></thead><tbody>`+Object.keys(WT).map(k=>`<tr><td>${NM[k]}</td><td class="n">${v[k]===null?"なし":v[k]}</td><td class="n">${sw(k)}</td><td class="n">${gw(k)}</td></tr>`).join("")+`</tbody></table>`;
   h+=`<div class="small">旧版の総合指数 ${v.index===null?"—":v.index}(水田45点のとき)。市街地の割合 ${v.urban===null?"—":v.urban+"%"}(JAXA 2024)${v.soil===null?"。土壌の区分が無いので地表の浸透は地表面だけ":""}</div>`}
