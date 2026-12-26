@@ -50,6 +50,9 @@ input[type=range]{width:120px;flex:none;accent-color:#1d566c}
 .ramp{display:grid;grid-template-columns:repeat(10,1fr);height:16px;border-radius:4px;overflow:hidden}
 .ticks{max-width:1400px;margin:2px auto 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;font-size:12px;color:var(--mute)}
 .ticks div{display:grid;grid-template-columns:repeat(10,1fr);text-align:center}
+.tleg{max-width:1400px;margin:10px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 20px;font-size:14px;line-height:1.45}
+.tleg div{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start}.tleg i{height:18px;border-radius:4px;margin-top:1px}.tleg b{font-weight:700}.tleg span{color:var(--mute);font-size:13px}
+[hidden]{display:none!important}
 .note{max-width:1400px;margin:6px auto 0;font-size:13px;color:var(--mute)}
 .cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
@@ -79,7 +82,7 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 
 <section class="mapband" aria-label="地図">
 <div class="bar">
-<div class="seg" id="layers" role="group" aria-label="年"></div>
+<div class="seg" id="layers" role="group" aria-label="表示する層"></div>
 <div class="seg" id="regions" role="group" aria-label="地域へ移動"></div>
 <label class="chk"><input type="checkbox" id="edge" checked> 県境</label>
 <label class="chk">重ね方 <select id="blend"><option value="multiply">乗算</option><option value="normal">透過のみ</option></select></label>
@@ -87,10 +90,16 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 </div>
 <div class="fig" id="fig"><canvas id="cv"></canvas>
 <div class="zoom"><button class="btn" id="zin" aria-label="拡大">+</button><button class="btn" id="zout" aria-label="縮小">−</button></div>
-<div class="attr">背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院 淡色地図</a></div><div class="hud" id="hud">ドラッグで移動、ホイール・ピンチで拡大、クリックでその地点の3年分の値</div><div class="pop" id="pop" hidden></div></div>
+<div class="attr">背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院 淡色地図</a></div><div class="hud" id="hud">ドラッグで移動、ホイール・ピンチで拡大、クリックでその地点の値</div><div class="pop" id="pop" hidden></div></div>
+<div id="capleg">
 <div class="legend"><span>浸み込みにくい</span><div class="ramp" id="ramp"></div><span>浸み込みやすい</span></div>
 <div class="ticks"><span style="visibility:hidden">浸み込みにくい</span><div id="ticks"></div><span style="visibility:hidden">浸み込みやすい</span></div>
 <p class="note">約250mのセルの平均 m³/画素（100m²あたり）。市街地 0、草地 2、森林・竹林 10、畑地 13。水域・ソーラー・岩礁干潟は値を置かず、それが半分以上のセルは表示しない。東経146度より東は地図の範囲外（集計には入っている）。</p>
+</div>
+<div id="typeleg" hidden>
+<div class="tleg" id="tleg"></div>
+<p class="note">2024年の浸透能力（今の土地の使われ方）と、<a href="../" style="color:var(--acc)">水のしみこみやすさ</a>の「地下にためる力」（地質と傾斜、0〜100点）を重ねて4つに分けた。高低の境は、浸透能力が 5 m³/100m²（森林の半分）、地下にためる力が全国の中央値 <span id="tcut">38</span> 点で、便宜上のもの。地下水位は入っていないので、「地下だけ高い」がそのまま浸透施設の適地とは限らない。</p>
+</div>
 </section>
 
 <section class="band"><div class="wrap cols">
@@ -116,15 +125,17 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 <li>表しているのは<b>浸透能力</b>（強い雨のときに1時間で浸み込ませられる量の目安）で、年間に地下水まで届く量ではない。雨の量・蒸発散・土壌・地質・傾斜は入っていない。</li>
 <li>値の元は東京都の雨水貯留・浸透施設の技術指針（都市の敷地を想定）。山地の森林や農地に全国一律で当てはめるのは、制度の想定より広い使い方。</li>
 <li><b>2011年は土地被覆図の版が違う</b>（v16.09。2022・2024年は別の系列）。2011年は畑地・水田が多く出るなど分け方が違うので、2011年との差を実際の変化として読まない。比べるなら 2022年と2024年。</li>
+<li>「×地下にためる力」の層は、山で浸透能力が高く地下が低い、平地でその逆という違いを示す。主な理由は傾斜（山は森林で急、平地は市街地・水田で緩い）。地下にためる力の点数と重みは暫定で、地質は20万分の1の図なので、敷地ごとの判断には使えない。</li>
 <li>市街地は建物・舗装として 0 にしたので、庭や植え込みの分は入っていない（少なめに出る）。</li>
 <li>JAXA の画素は 1/12000 度で、実際は 1画素 約60〜80m²。地図と表は依頼に合わせて 100m² とみなした値で、実面積で数えると約0.7倍になる。</li>
 </ul>
-<p class="small">出典: 国土交通省「優良緑地確保計画認定制度（TSUNAG）の評価基準等の見直しについて」（2026年2月）、福本・進藤「低平地水田における減水深の空間的ばらつき」（農研機構研究報告 農村工学研究部門 第3号、2019）、JAXA「高解像度土地利用土地被覆図」（2011=v16.09、2022・2024）、国土数値情報 行政区域（N03、2025年）を加工。背景は国土地理院 淡色地図。格子は 4分の1地域メッシュ（約250m、EPSG:4612 相当）。2026-12-13 作成。</p>
+<p class="small">出典: 国土交通省「優良緑地確保計画認定制度（TSUNAG）の評価基準等の見直しについて」（2026年2月）、福本・進藤「低平地水田における減水深の空間的ばらつき」（農研機構研究報告 農村工学研究部門 第3号、2019）、JAXA「高解像度土地利用土地被覆図」（2011=v16.09、2022・2024）、国土数値情報 行政区域（N03、2025年）、国土交通省「20万分の1土地分類基本調査」、国土地理院「4分の1地域メッシュ全国傾斜マップ」（2026、doi:10.57499/RESEARCH_2026_007）を加工。背景は国土地理院 淡色地図。格子は 4分の1地域メッシュ（約250m、EPSG:4612 相当）。2026-12-13 作成、2026-12-26 に「×地下にためる力」の層を追加。</p>
 </div></section>
 
 <script>
 {
-const LAYERS=[["y2011","2011年"],["y2022","2022年"],["y2024","2024年"]];
+const LAYERS=[["y2011","2011年"],["y2022","2022年"],["y2024","2024年"],["types","2024年 × 地下にためる力"]];
+const TYPES=[["両方高い","今の地表も地下の素質も良い（台地の畑や林、火山のすそ野など）"],["浸透能力だけ高い","おもに森林の山。急な斜面や水をためにくい地質"],["地下だけ高い","おもに平地の市街地・水田。地表がふさがれているか、水がしみにくい使い方"],["両方低い","ごくわずか"]];
 const REG=[["全国",[136.5,35.5],0],["首都圏",[139.6,35.7],10],["大阪",[135.5,34.7],12],["北海道",[142.8,43.3],2.2],["沖縄",[127.8,26.4],10]];
 const cv=document.getElementById("cv"),fig=document.getElementById("fig"),hud=document.getElementById("hud"),ctx=cv.getContext("2d");
 let D=null,M=null,layer="y2024",ov={},tiles={},cx=0,cy=0,s=0.1,showEdge=true,B=null,alpha=0.8,blend="multiply",pmode="tot";
@@ -134,7 +145,7 @@ function img(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i
 function loadOv(n){if(!ov[n])ov[n]=img(n+"/ov.png");return ov[n]}
 function tile(n,r,c,ext="png"){const k=n+r+"_"+c;if(!tiles[k]){tiles[k]={p:img(`${n}/t_${r}_${c}.${ext}`).then(i=>{tiles[k].i=i;draw()})}}return tiles[k].i}
 function fit(){cv.width=fig.clientWidth*devicePixelRatio;cv.height=fig.clientHeight*devicePixelRatio}
-const pop=document.getElementById("pop");let V=null,sel=null;const vt={};
+const pop=document.getElementById("pop");let V=null,TV=null,sel=null;const vt={};
 function draw(){
  if(!M)return;const W=cv.width,H=cv.height,dpr=devicePixelRatio;
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);
@@ -159,30 +170,36 @@ function draw(){
   const fw=fig.clientWidth,fh=fig.clientHeight,ex=(X+sx/2)/dpr,ey=(Y+sy/2)/dpr,pw=pop.offsetWidth||260,ph=pop.offsetHeight||180;
   pop.style.left=Math.max(6,Math.min(fw-pw-6,ex+14))+"px";pop.style.top=Math.max(6,Math.min(fh-ph-6,ey-ph/2))+"px"}
 }
+fetch("tval/tval.json").then(r=>r.json()).then(j=>{TV=j;document.getElementById("tcut").textContent=j.storage_cut;
+ document.getElementById("tleg").innerHTML=TYPES.map(([n,d],i)=>`<div><i style="background:${j.colors[i]}"></i><p style="margin:0"><b>${n}</b> 全国の${j.share[i].toFixed(0)}%・関東の${j.share_kanto[i].toFixed(0)}%<br><span>${d}</span></p></div>`).join("")}).catch(()=>{});
 fetch("val/val.json").then(r=>r.json()).then(j=>V=j).catch(()=>{});
-function vtile(r,c){const key=r+"_"+c;if(!vt[key])vt[key]=img(`val/${r}_${c}.png`).then(i=>{if(!i)return null;const t=document.createElement("canvas");t.width=i.width;t.height=i.height;const x=t.getContext("2d",{willReadFrequently:true});x.drawImage(i,0,0);return x});return vt[key]}
+function vtile(r,c,dir="val"){const key=dir+r+"_"+c;if(!vt[key])vt[key]=img(`${dir}/${r}_${c}.png`).then(i=>{if(!i)return null;const t=document.createElement("canvas");t.width=i.width;t.height=i.height;const x=t.getContext("2d",{willReadFrequently:true});x.drawImage(i,0,0);return x});return vt[key]}
 async function valueAt(px,py){const c=Math.floor(px),r=Math.floor(py);if(!V||c<0||r<0||c>=M.w||r>=M.h)return null;
  const tr=Math.floor(r/V.ts),tc=Math.floor(c/V.ts);if(!V.have.includes(tr+"_"+tc))return null;
  const a=await vtile(tr,tc);if(!a)return null;const p=a.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data;
  const f=v=>v===V.nodata?null:v/10;return[f(p[0]),f(p[1]),f(p[2])]}
+async function typeAt(px,py){const c=Math.floor(px),r=Math.floor(py);if(!TV||c<0||r<0||c>=M.w||r>=M.h)return null;
+ const tr=Math.floor(r/TV.ts),tc=Math.floor(c/TV.ts);if(!TV.have.includes(tr+"_"+tc))return null;
+ const a=await vtile(tr,tc,"tval");if(!a)return null;const p=a.getImageData(c-tc*TV.ts,r-tr*TV.ts,1,1).data;return p[1]?{st:p[0],ty:p[1]-1}:null}
 async function showValue(px,py){sel={px,py};const[lon,lat]=lonlat(Math.floor(px)+0.5,Math.floor(py)+0.5);
  pop.hidden=false;pop.innerHTML=`<button class="x" aria-label="閉じる">×</button><div class="small">北緯 ${lat.toFixed(4)}° 東経 ${lon.toFixed(4)}°</div>読み込み中…`;draw();
- const v=await valueAt(px,py);if(!sel||sel.px!==px||sel.py!==py)return;
+ const[v,q]=await Promise.all([valueAt(px,py),typeAt(px,py)]);if(!sel||sel.px!==px||sel.py!==py)return;
  let h=`<button class="x" aria-label="閉じる">×</button><div class="small">北緯 ${lat.toFixed(4)}° 東経 ${lon.toFixed(4)}°（約250mのセル）</div>`;
  if(!v||v.every(x=>x===null))h+=`<p style="margin:6px 0">海・湖などが主のセル（値なし）</p>`;
  else{h+=`<table><thead><tr><th>年</th><th>m³/100m²</th><th>セル全体（約940画素）</th></tr></thead><tbody>`+["2011","2022","2024"].map((y,i)=>`<tr><td>${y}${y==="2011"?"*":""}</td><td class="n">${v[i]===null?"—":v[i].toFixed(1)}</td><td class="n">${v[i]===null?"—":"約"+(Math.round(v[i]*M.cellpix/10)*10).toLocaleString()+" m³"}</td></tr>`).join("")+`</tbody></table><div class="small">セル全体は、値のある画素が全部そうだった場合の目安（100m²換算）。</div>`;
-  if(v[1]!==null&&v[2]!==null){const d=v[2]-v[1];h+=`<div class="small">2022→2024: ${d>=0?"+":""}${d.toFixed(1)} m³/100m²。*2011年は分類の版が違う</div>`}}
+  if(v[1]!==null&&v[2]!==null){const d=v[2]-v[1];h+=`<div class="small">2022→2024: ${d>=0?"+":""}${d.toFixed(1)} m³/100m²。*2011年は分類の版が違う</div>`}
+  h+=q?`<div style="margin-top:6px;border-top:1px solid var(--line);padding-top:6px">地下にためる力 <b>${q.st}</b> 点<br><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${TV.colors[q.ty]}"></i> ${TYPES[q.ty][0]}</div>`:`<div class="small">地下にためる力: 値なし</div>`}
  pop.innerHTML=h;draw()}
 pop.addEventListener("pointerdown",e=>e.stopPropagation());
 pop.addEventListener("click",e=>{if(e.target.closest(".x")){sel=null;pop.hidden=true;draw()}});
-function setLayer(n){layer=n;for(const b of document.querySelectorAll("#layers button"))b.setAttribute("aria-pressed",b.dataset.k===n);
+function setLayer(n){layer=n;document.getElementById("capleg").hidden=n==="types";document.getElementById("typeleg").hidden=n!=="types";for(const b of document.querySelectorAll("#layers button"))b.setAttribute("aria-pressed",b.dataset.k===n);
  loadOv(n).then(i=>{ov[n+"_i"]=i;draw()})}
 function lonlat(px,py){const b=M.bounds;return[b[0]+px*0.003125,b[3]-py*7.5/3600]}
 function toPx(lon,lat){const b=M.bounds;return[(lon-b[0])/0.003125,(b[3]-lat)/(7.5/3600)]}
 function goto(lon,lat,z){[cx,cy]=toPx(lon,lat);if(z)s=z/10;else s=Math.min(fig.clientHeight/M.h,fig.clientWidth/(M.w*AR))*1.02;draw()}
 function hover(e){if(!M)return;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
  const px=cx+(mx-r.width/2)/(s*AR),py=cy+(my-r.height/2)/s;const[lon,lat]=lonlat(px,py);
- hud.textContent=`北緯 ${lat.toFixed(3)}° 東経 ${lon.toFixed(3)}°  ${LAYERS.find(l=>l[0]===layer)[1]}（クリックで3年分の値）`}
+ hud.textContent=`北緯 ${lat.toFixed(3)}° 東経 ${lon.toFixed(3)}°  ${LAYERS.find(l=>l[0]===layer)[1]}（クリックで値）`}
 let drag=null,pts=new Map(),pinch=null,tap=null;
 fig.addEventListener("pointerdown",e=>{if(e.target.closest(".zoom,.pop"))return;fig.setPointerCapture(e.pointerId);tap=pts.size===0?[e.clientX,e.clientY]:null;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)drag=[e.clientX,e.clientY,cx,cy];else if(pts.size===2){const[a,b]=[...pts.values()];pinch=[Math.hypot(a[0]-b[0],a[1]-b[1]),s];drag=null}fig.style.cursor="grabbing"});
 fig.addEventListener("pointermove",e=>{hover(e);if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
