@@ -74,7 +74,7 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 <body>
 <header class="band"><div class="wrap head"><div>
 <h1 id="title">水のしみこみやすさは、<wbr>無償データだけで<wbr>全国250mまで<wbr>作れる</h1>
-<p class="lede" id="lede">雨が地面にしみこむかを見る<b>「地表の浸透」</b>(土壌＋地表面の点数、暫定の試作)と、しみこんだ水を地下にためて出す働きの目安になる<b>「岩の種類と渇水量」</b>を見る地図です。後者は、日本の山地の川を調べた論文の区分と値(mm/日)をそのまま示し、点数や重みは使っていません。平野・台地には値がありません。</p>
+<p class="lede" id="lede">雨が地面にしみこむかを見る<b>「地表の浸透」</b>(土壌＋地表面の点数、暫定の試作)と、しみこんだ水を地下にためて出す働きの目安になる<b>「岩の種類と渇水量」</b>を見る地図です。後者は、日本の山地の川を調べた論文の区分と値(mm/日)をそのまま示し、点数や重みは使っていません。平野・台地には値がないので、環境省の<b>「雨水浸透機能」</b>の区分で見てください。三つの層は掛け合わせていません。<b>傾斜や雨の量は、この三つの層の値には入っていません</b>(<a href="#missing" style="color:var(--acc)">入っていない要素</a>)。</p>
 </div>
 </div></header>
 
@@ -90,6 +90,7 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 <div class="fig" id="fig"><div id="map"></div>
 <div class="hud" id="hud">ドラッグで移動、ホイール・ピンチで拡大、クリックでその地点の数値</div></div>
 <div class="rleg" id="rleg" hidden></div>
+<div class="rleg" id="eleg" hidden></div>
 <div class="legend" id="rampbox"><span id="lgL">しみこみにくい</span><div class="ramp" id="ramp"></div><span id="lgR">しみこみやすい</span></div>
 <p class="note" id="lnote"></p>
 <p class="note" id="sprl" hidden></p>
@@ -106,6 +107,16 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap panel">
+<h2 id="missing">この地図に入っていない要素</h2>
+<p>論文では水のしみこみや地下水に関わるとされるのに、「地表の浸透」「岩の種類と渇水量」「雨水浸透機能」のどの値にも入っていないものです(「傾斜」の層は、傾斜だけの点数を参考に見せているもの)。地質と傾斜の両方を入れて、全国の約250mのセルにそのまま使える式は、探した範囲では見当たりませんでした。</p>
+<ul>
+<li><b>傾斜</b>: 九州の52流域では、川の勾配が緩いほど渇水の日が少ない(厳島・島谷2015)。山地では地質が地形の違いを代表するという見方もある(虫明ほか1981)が、同じ岩の中の傾斜の差は表せない。</li>
+<li><b>雨の量・雪</b>: 川の流量に効く(石田・宮本2012、山中・岸2016)。渇水量の値には、流域ごとの雨の多さの違いが混ざっている。</li>
+<li><b>蒸発散</b>: 降った雨のうち、地面に残る量を左右する(林野庁2026)。</li>
+<li><b>森林の種類</b>: 針葉樹と広葉樹で川の流量が違うという報告がある(近藤・西崎2004)。この地図では、森林はひとまとめ。</li>
+<li><b>地下水位</b>: 低地では、浅いと水の入る余地が小さくなると考えられる(文献での確認はこれから)。環境省の区分も、地形から判定したもので地下水位そのものは見ていない。</li>
+<li><b>石灰岩</b>: 水を通しやすいことがあるが、岩の種類では「古生層」や「第四紀の堆積物」などに含まれていて、分けて見られない(陸の約0.5%)。</li>
+</ul>
 <h2>この地図で言えること・言えないこと</h2>
 <ul id="caveats">
 <li>表しているのは<b>相対的な「しみこみやすさ」の順位</b>で、mm/年の浸透量ではない。雨の多さは入れていない(降水を入れた水収支は次の段階)。</li>
@@ -118,14 +129,16 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
 <li>20万分の1の図を250mに載せているので、細かい区分は境の位置ごと粗い。地表面だけが新しい(2024年)。</li>
 </ul>
 <p class="small">岩の種類と渇水量: 産総研地質調査総合センター「20万分の1日本シームレス地質図V2」(2026-05-10更新)を、虫明・高橋・安藤(1981、土木学会論文報告集309)表-2 の区分に分けて加工。凡例から区分への対応はこのページで決めた。渇水量は同 表-6 と、志水(1980、林業試験場研究報告310)Table 2。</p>
+<p class="small">雨水浸透機能: 環境省生物多様性センター「<a href="https://www.biodic.go.jp/Eco-DRR/detail.html" style="color:var(--acc)">地形・地質等から期待される雨水浸透機能</a>」(2023年、国土交通省国土調査「20万分の1土地分類基本調査」などをもとに作成されたもの)を加工(約250mのセルに集計)。</p>
+<p class="small">入っていない要素の文献: 厳島・島谷(2015、土木学会論文集B1 71(4))、石田・宮本(2012、同 68(4))、山中・岸(2016)と近藤・西崎(2004)は日本地球惑星科学連合などの大会要旨、林野庁(2026、林地における水資源涵養量(貯留機能)の簡易評価手法)。</p>
 <p class="small">出典: 国土交通省「20万分の1土地分類基本調査」、JAXA「高解像度土地利用土地被覆図」2024、国土地理院「4分の1地域メッシュ全国傾斜マップ」(2026、doi:10.57499/RESEARCH_2026_007)を加工。背景は地理院タイル(淡色地図)。地図は Leaflet(Web メルカトル)で表示し、各層は格子の色をそのままタイルに貼り直した。湧水は © OpenStreetMap contributors(ODbL)、環境省「名水百選」「平成の名水百選」(一覧・座標は Wikipedia 経由)、環境省 湧水保全ポータルサイト「代表的な湧水」をもとに位置を国土地理院 住所検索で付けて作成。格子は EPSG:4612(JGD2000)、4分の1地域メッシュ(約250m)。外部脳 PJ95 試作(2026-12-05)。</p>
 </div></section>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script>
 {
-const LAYERS=[["surface","地表の浸透"],["rock","岩の種類と渇水量"],["soil","土壌"],["geo","地質"],["cover","地表面"],["slope","傾斜"]];
-const LNOTE={rock:"岩の種類ごとに、雨の少ない時期の川の水の量(渇水量、mm/日)を論文の表のまま示す。渇水量が多い岩ほど、地下に水をためてゆっくり出すと読む。点数・重み・境目は使っていない。値は山地の川の流域(虫明ほか1981: 約18〜1,730 km²)の平均で、このセルの実測ではない。雨の多さの違いも含む。平野・台地の堆積物と第三紀層は、論文に値が無い。",surface:"地表の浸透 = 土壌0.45＋地表面0.55(0〜100)。雨が地面にしみこむか。雨庭・浸透施設の向き不向きを見る。環境省 Eco-DRR の雨水浸透の判定とよく合う(AUC 0.83)。",
+const LAYERS=[["surface","地表の浸透"],["rock","岩の種類と渇水量"],["eco","雨水浸透機能(環境省)"],["soil","土壌"],["geo","地質"],["cover","地表面"],["slope","傾斜"]];
+const LNOTE={eco:"環境省「地形・地質等から期待される雨水浸透機能」(2023年)の区分を、約250mのセルごとに最も多い区分で表した。地形と表層地質による判定のままで、点数にしていない。「不適地」は沖積低地・後背湿地・旧河道など。「対象外」は山地・火山地などで、しみこまないという意味ではない。20万分の1の図による概略の評価で、今の土地の使われ方と地下水位は入っていない。",rock:"岩の種類ごとに、雨の少ない時期の川の水の量(渇水量、mm/日)を論文の表のまま示す。渇水量が多い岩ほど、地下に水をためてゆっくり出すと読む。点数・重み・境目は使っていない。値は山地の川の流域(虫明ほか1981: 約18〜1,730 km²)の平均で、このセルの実測ではない。雨の多さの違いも含む。平野・台地の堆積物と第三紀層は、論文に値が無い。",surface:"地表の浸透 = 土壌0.45＋地表面0.55(0〜100)。雨が地面にしみこむか。雨庭・浸透施設の向き不向きを見る。環境省 Eco-DRR の雨水浸透の判定とよく合う(AUC 0.83)。",
  soil:"土壌の点数。黒ボク土(火山灰の土)が広い東日本・九州で高い。",geo:"表層地質の点数。県の境で切り替わるところは凡例の違いの影響がある。",cover:"地表面の点数。市街地・水田・温室が多いほど低い。",slope:"傾斜の点数。平らなほど高い。"};
 const REG=[["全国",null,0],["首都圏",[35.7,139.9],9],["熊本",[32.88,130.85],10],["富士山",[35.33,138.75],10],["北上山地",[39.05,141.4],10]];
 const JP=[[24.0,122.9],[45.6,146.0]];
@@ -148,7 +161,7 @@ function applyStyle(){const p=map.getPane("ov");p.style.mixBlendMode=blend==="mu
 function setLayer(n){if(OV[layer])map.removeLayer(OV[layer]);layer=n;OV[n].addTo(map);applyStyle();
  for(const b of document.querySelectorAll("#layers button"))b.setAttribute("aria-pressed",b.dataset.k===n);
  const LG={surface:["しみこみにくい","しみこみやすい"]}[n]||["点数 低","点数 高"];
- document.getElementById("rleg").hidden=n!=="rock";document.getElementById("rampbox").hidden=n==="rock";
+ document.getElementById("rleg").hidden=n!=="rock";document.getElementById("eleg").hidden=n!=="eco";document.getElementById("rampbox").hidden=n==="rock"||n==="eco";
  document.getElementById("lnote").textContent=LNOTE[n];document.getElementById("lgL").textContent=LG[0];document.getElementById("lgR").textContent=LG[1]}
 function home(){map.fitBounds([[31.0,129.3],[45.5,145.8]],{padding:[0,0]})}
 
@@ -156,6 +169,10 @@ function home(){map.fitBounds([[31.0,129.3],[45.5,145.8]],{padding:[0,0]})}
 let RK=null;const RV={1:["2.92","0.64","1.9"],2:["1.34","0.23","1.7"],3:["1.08","0.30","1.4"],4:["0.88","0.30","0.7"],5:["0.86","0.30","0.6"]},
  RW={6:"論文に値が無い(志水1980 は、データが少ないが中・古生層に近いとする)",7:"山地の川を調べた論文の対象外",8:"論文の区分に対応を決められない岩(貫入岩・火山のふもとの堆積物など)"};
 fetch("rock.json").then(r=>r.json()).then(j=>{RK=j;document.getElementById("rleg").innerHTML=j.name.map((n,i)=>`<div><i style="background:${j.color[i]}"></i><p style="margin:0"><b>${esc(n)}</b> <span>陸の${j.share[i]}%</span><br><span>${RV[i+1]?`渇水量 ${RV[i+1][0]}(虫明ほか) / ${RV[i+1][2]}(志水) mm/日`:RW[i+1]}</span></p></div>`).join("")}).catch(()=>{});
+// ---- 環境省の雨水浸透機能の区分(51_eco_layer.py) ----
+let EK=null;fetch("eco.json").then(r=>r.json()).then(j=>{EK=j;const p=v=>v<0.1?"0.1%未満":v+"%";
+ document.getElementById("eleg").innerHTML=j.name.map((n,i)=>`<div><i style="background:${j.color[i]}"></i><p style="margin:0"><b>${esc(n)}</b> <span>${p(j.share[i])}</span></p></div>`).join("")}).catch(()=>{});
+function ekHtml(k){if(!EK)return"";return`<div style="margin:0 0 6px">雨水浸透機能(環境省の区分) <b>${k?esc(EK.name[k-1]):"値なし"}</b></div>`}
 function rkHtml(k){if(!RK||!k)return"";const v=RV[k];return`<div style="margin:0 0 6px">岩の種類 <b>${esc(RK.name[k-1])}</b><div class="small">${v?`渇水量 <b>${v[0]}</b> mm/日(標準偏差 ${v[1]}、虫明ほか1981)、${v[2]} mm/日(志水1980)。この岩の流域の平均で、この地点の実測ではない。`:RW[k]+"。"}</div></div>`}
 
 // ---- 数値タイル(val/): 指数格子(EPSG:4612、4分の1地域メッシュ)のまま。a=指数・土壌・地質、b=地表面・傾斜・市街地率。255=データなし ----
@@ -167,9 +184,10 @@ function cellOf(lat,lng){if(!M)return null;const b=M.bounds;return[Math.floor((l
 function cellBounds(c,r){const b=M.bounds;return[[b[3]-(r+1)*DY,b[0]+c*DX],[b[3]-r*DY,b[0]+(c+1)*DX]]}
 async function valueAt(c,r){if(!V||c<0||r<0||c>=M.w||r>=M.h)return null;
  const tr=Math.floor(r/V.ts),tc=Math.floor(c/V.ts);if(!V.have.includes(tr+"_"+tc))return null;
- const[a,b,l,rk]=await Promise.all([vtile("a",tr,tc),vtile("b",tr,tc),vtile("c",tr,tc),vtile("d",tr,tc)]);if(!a||!b)return null;
+ const[a,b,l,rk,ek]=await Promise.all([vtile("a",tr,tc),vtile("b",tr,tc),vtile("c",tr,tc),vtile("d",tr,tc),vtile("e",tr,tc)]);if(!a||!b)return null;
  const p=a.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data,q=b.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data;
  const f=v=>v===V.nodata?null:v,o={soil:f(p[1]),geo:f(p[2]),cover:f(q[0]),slope:f(q[1]),urban:f(q[2])};
+ if(ek)o.eco=ek.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data[0];
  if(rk)o.rock=rk.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data[0];
  // c=段階・割合%・主な土地利用(45_level_tiles.py)。読めなければ段階の行を出さないだけ
  if(l){const s=l.getImageData(c-tc*V.ts,r-tr*V.ts,1,1).data;if(s[0]!==V.nodata)o.lv={k:s[0],p:s[1],u:s[2]}}
@@ -191,7 +209,7 @@ function lvHtml(q){if(!q)return"";let x=`段階: <b>${LVN[q.k]}</b>`;
 let hv=0;
 map.on("mousemove",async e=>{const id=++hv,{lat,lng}=e.latlng,cr=cellOf(lat,lng);let t=`北緯 ${lat.toFixed(3)}° 東経 ${lng.toFixed(3)}°`;
  if(cr){const v=await valueAt(cr[0],cr[1]);if(id!==hv)return;const nm=LAYERS.find(l=>l[0]===layer)[1];
-  t+=layer==="rock"?`  岩の種類: ${v&&v.rock&&RK?RK.name[v.rock-1]:"データなし"}`:`  ${nm}: ${v&&v[KEY[layer]]!==null?v[KEY[layer]]:"データなし"}`}
+  t+=layer==="eco"?`  雨水浸透機能: ${v&&v.eco&&EK?EK.name[v.eco-1]:"データなし"}`:layer==="rock"?`  岩の種類: ${v&&v.rock&&RK?RK.name[v.rock-1]:"データなし"}`:`  ${nm}: ${v&&v[KEY[layer]]!==null?v[KEY[layer]]:"データなし"}`}
  if(SP&&map.hasLayer(SPL)){let bd=144,bq=null;const p0=e.containerPoint;for(const q of SP.p){const pt=map.latLngToContainerPoint([q[1],q[0]]);const d=(pt.x-p0.x)**2+(pt.y-p0.y)**2;if(d<bd){bd=d;bq=q}}
   if(bq)t+=`  湧水: ${bq[3]||"(名前なし)"}(${SP.src[bq[2]]})`}
  hud.textContent=t});
@@ -209,7 +227,7 @@ map.on("click",async e=>{const{lat,lng}=e.latlng,cr=cellOf(lat,lng);if(!cr)retur
  if(!v)h+='<p style="margin:6px 0">海、または陸の画素が半分未満のセル(データなし)</p>';
  else{
   const sw=k=>k==="soil"?(v.soil===null?"—":WS.soil.toFixed(2)):k==="cover"?(v.soil===null?"1.00":WS.cover.toFixed(2)):"—";
-  h+=rkHtml(v.rock);
+  h+=rkHtml(v.rock)+ekHtml(v.eco);
   h+=`<div>地表の浸透 <b class="big">${v.surface===null?"—":v.surface}</b> / 100</div>`+lvHtml(v.lv);
   h+=`<table><thead><tr><th>層</th><th>点数</th><th>地表の重み</th></tr></thead><tbody>`+Object.keys(NM).map(k=>`<tr><td>${NM[k]}</td><td class="n">${v[k]===null?"なし":v[k]}</td><td class="n">${sw(k)}</td></tr>`).join("")+`</tbody></table>`;
   h+=`<div class="small">市街地の割合 ${v.urban===null?"—":v.urban+"%"}(JAXA 2024)${v.soil===null?"。土壌の区分が無いので地表の浸透は地表面だけ":""}</div>`}
